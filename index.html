@@ -547,14 +547,7 @@
             console.log('Incoming connection');
             
             conn.on('open', () => {
-                connections.push(conn);
-                updatePeersList();
-                
-                // 如果有人连接，启用进入聊天按钮
-                const enterBtn = document.getElementById('enterChatBtn');
-                if (enterBtn) {
-                    enterBtn.disabled = false;
-                }
+                // 先不添加到 connections，等待收到 join_request 确认后再添加
             });
 
             conn.on('data', (data) => {
@@ -578,13 +571,29 @@
             if (isHost) {
                 // 房主处理收到的数据
                 if (data.type === 'join_request') {
-                    // 新用户加入
+                    // 检查是否已存在该 peerId，防止重复添加
+                    if (peers.has(data.peerId)) {
+                        console.log('Peer already exists, ignoring duplicate join request');
+                        return;
+                    }
+                    
+                    // 新用户加入 - 先添加到 connections
+                    if (!connections.includes(conn)) {
+                        connections.push(conn);
+                    }
+                    
                     const peerInfo = {
                         name: data.name,
                         peerId: data.peerId,
                         conn: conn
                     };
                     peers.set(data.peerId, peerInfo);
+                    
+                    // 启用进入聊天按钮
+                    const enterBtn = document.getElementById('enterChatBtn');
+                    if (enterBtn) {
+                        enterBtn.disabled = false;
+                    }
                     
                     // 广播用户加入
                     broadcastToAll({
@@ -601,6 +610,12 @@
                     conn.send({
                         type: 'peer_list',
                         peers: peerList
+                    });
+                    
+                    // 发送欢迎消息给新用户
+                    conn.send({
+                        type: 'welcome',
+                        message: '连接成功，等待房主进入聊天室'
                     });
                     
                     updatePeersList();
@@ -628,6 +643,12 @@
                     updatePeersList();
                 } else if (data.type === 'chat_message') {
                     addMessage(data.name, data.message, false);
+                } else if (data.type === 'welcome') {
+                    // 收到欢迎消息，切换到聊天界面
+                    console.log('Received welcome message, switching to chat screen');
+                    showScreen('chatScreen');
+                    addSystemMessage('正在连接到聊天室...');
+                    addSystemMessage(data.message);
                 }
             }
         }
