@@ -1,865 +1,601 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI-Native 学习规划路线图</title>
-  <style>
-    :root {
-      --bg: #030712;
-      --surface: rgba(15, 23, 42, 0.65);
-      --surface-hover: rgba(30, 41, 59, 0.85);
-      --border: rgba(255, 255, 255, 0.12);
-      --glow: 0 8px 32px rgba(0, 240, 255, 0.15);
-      --primary: #00f0ff;
-      --secondary: #8b5cf6;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --text: #f8fafc;
-      --text-dim: #94a3b8;
-      --radius: 16px;
-      --transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      line-height: 1.6;
-      overflow-x: hidden;
-      min-height: 100vh;
-    }
-    .bg-grid {
-      position: fixed; inset: 0; z-index: -1;
-      background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.04) 1px, transparent 0);
-      background-size: 40px 40px;
-    }
-    .bg-glow {
-      position: fixed; top: -20%; left: -10%; width: 60vw; height: 60vw;
-      background: radial-gradient(circle, rgba(0,240,255,0.08) 0%, transparent 70%);
-      filter: blur(80px); z-index: -1; animation: pulse 10s infinite alternate;
-    }
-    @keyframes pulse { 0% { opacity: 0.6; transform: scale(1); } 100% { opacity: 0.9; transform: scale(1.1); } }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MC 桌宠</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
 
-    /* 顶部导航栏 */
-    .top-nav {
-      position: sticky; top: 0; z-index: 50;
-      display: flex; justify-content: center; gap: 8px; padding: 12px 20px;
-      background: rgba(3, 7, 18, 0.95); backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-    }
-    .nav-tab {
-      padding: 8px 20px; border-radius: 20px; font-size: 0.95rem; font-weight: 600;
-      background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text-dim);
-      cursor: pointer; transition: var(--transition); user-select: none;
-    }
-    .nav-tab:hover { border-color: var(--primary); color: var(--text); }
-    .nav-tab.active {
-      background: rgba(0, 240, 255, 0.15); border-color: var(--primary); color: var(--primary);
-      box-shadow: 0 0 12px rgba(0,240,255,0.2);
-    }
+        body {
+            width: 300px;
+            height: 400px;
+            overflow: hidden;
+            background: transparent;
+            font-family: 'Courier New', monospace;
+        }
 
-    header {
-      text-align: center; padding: 40px 20px 20px;
-      position: relative;
-    }
-    h1 {
-      font-size: clamp(1.5rem, 4vw, 2.6rem); font-weight: 800;
-      background: linear-gradient(135deg, #fff 0%, var(--primary) 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-      margin-bottom: 10px; letter-spacing: -0.5px;
-    }
-    .subtitle { color: var(--text-dim); font-size: clamp(0.9rem, 2vw, 1.05rem); max-width: 750px; margin: 0 auto 25px; padding: 0 15px; }
-    
-    .progress-bar {
-      max-width: 600px; margin: 0 auto 40px; height: 6px; background: var(--surface);
-      border-radius: 3px; overflow: hidden; position: relative;
-    }
-    .progress-fill {
-      height: 100%; width: 16%; background: linear-gradient(90deg, var(--success), var(--primary));
-      border-radius: 3px; transition: width 1.2s ease;
-      box-shadow: 0 0 12px var(--primary);
-    }
+        /* 场景容器 */
+        .scene {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #87CEEB 0%, #87CEEB 60%, #90EE90 60%, #228B22 100%);
+            border-radius: 10px;
+            overflow: hidden;
+        }
 
-    .timeline-wrapper {
-      max-width: 1100px; margin: 0 auto; padding: 20px 20px 100px;
-      position: relative;
-    }
-    .timeline-line {
-      position: absolute; left: 50%; top: 0; bottom: 0; width: 2px;
-      background: linear-gradient(to bottom, var(--success) 16%, var(--primary) 40%, var(--secondary) 70%, var(--border) 100%);
-      transform: translateX(-50%); z-index: 0;
-    }
+        /* 云朵 */
+        .cloud {
+            position: absolute;
+            background: #fff;
+            border-radius: 10px;
+            animation: float 20s infinite linear;
+        }
 
-    .node {
-      display: flex;
-      width: 50%;
-      position: relative;
-      margin-bottom: 60px;
-      z-index: 2;
-    }
-    .node:nth-child(odd) {
-      left: 0;
-      justify-content: flex-end;
-      padding-right: 40px;
-    }
-    .node:nth-child(even) {
-      left: 50%;
-      justify-content: flex-start;
-      padding-left: 40px;
-    }
-    
-    .node-card {
-      width: 100%;
-      max-width: 480px;
-      padding: 22px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      backdrop-filter: blur(12px);
-      cursor: pointer;
-      transition: var(--transition);
-      position: relative;
-    }
-    .node-card::before {
-      content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px;
-      background: linear-gradient(90deg, var(--primary), var(--secondary));
-      opacity: 0.6; transition: opacity 0.3s;
-    }
-    .node-card:hover { transform: translateY(-4px) scale(1.01); border-color: var(--primary); box-shadow: var(--glow); }
-    .node-card:hover::before { opacity: 1; }
+        .cloud::before, .cloud::after {
+            content: '';
+            position: absolute;
+            background: #fff;
+            border-radius: 50%;
+        }
 
-    .node-point {
-      position: absolute;
-      top: 22px;
-      width: 16px; height: 16px;
-      background: var(--bg);
-      border: 3px solid var(--primary);
-      border-radius: 50%;
-      z-index: 3;
-      transition: var(--transition);
-      box-shadow: 0 0 10px rgba(0,240,255,0.5);
-    }
-    .node:nth-child(odd) .node-point { right: 0; transform: translateX(50%); }
-    .node:nth-child(even) .node-point { left: 0; transform: translateX(-50%); }
+        .cloud:nth-child(1) {
+            width: 60px;
+            height: 20px;
+            top: 30px;
+            left: -60px;
+        }
 
-    .node.completed .node-point { background: var(--success); border-color: var(--success); box-shadow: 0 0 15px var(--success); }
-    .node.next .node-point { background: var(--warning); border-color: var(--warning); box-shadow: 0 0 15px var(--warning); animation: blink 2s infinite; }
-    .node.future .node-point { background: #1e293b; border-color: var(--secondary); box-shadow: 0 0 8px rgba(139,92,246,0.4); }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+        .cloud:nth-child(1)::before {
+            width: 30px;
+            height: 30px;
+            top: -15px;
+            left: 10px;
+        }
 
-    .node-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .badge { padding: 2px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: 600; }
-    .badge.complete { background: rgba(16,185,129,0.2); color: var(--success); border: 1px solid var(--success); }
-    .badge.next { background: rgba(245,158,11,0.2); color: var(--warning); border: 1px solid var(--warning); }
-    .badge.future { background: rgba(139,92,246,0.15); color: #a78bfa; border: 1px solid rgba(139,92,246,0.4); }
-    .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-    .tag { padding: 3px 10px; background: rgba(255,255,255,0.08); border-radius: 20px; font-size: 0.75rem; color: var(--text-dim); border: 1px solid var(--border); }
+        .cloud:nth-child(1)::after {
+            width: 25px;
+            height: 25px;
+            top: -10px;
+            left: 25px;
+        }
 
-    .fork-section {
-      width: 100%;
-      position: relative;
-      margin: 40px 0 60px;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    .fork-line-top {
-      position: absolute; top: -40px; left: 50%; width: 2px; height: 40px;
-      background: var(--primary); transform: translateX(-50%);
-    }
-    .fork-line-h {
-      position: absolute; top: 0; left: 50%; width: 80%; height: 2px;
-      background: var(--primary); transform: translateX(-50%);
-    }
-    .fork-line-v {
-      position: absolute; top: 0; width: 2px; height: 20px;
-      background: var(--primary);
-    }
-    .fork-line-v.left { left: 10%; }
-    .fork-line-v.mid-left { left: 36.6%; }
-    .fork-line-v.mid-right { left: 63.3%; }
-    .fork-line-v.right { left: 90%; }
+        .cloud:nth-child(2) {
+            width: 80px;
+            height: 25px;
+            top: 60px;
+            left: -80px;
+            animation-delay: -10s;
+        }
 
-    .fork-cards {
-      display: flex;
-      justify-content: space-between;
-      width: 80%;
-      margin-top: 20px;
-      gap: 16px;
-    }
-    .fork-card {
-      flex: 1;
-      padding: 18px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      backdrop-filter: blur(12px);
-      cursor: pointer;
-      transition: var(--transition);
-      text-align: center;
-      min-width: 0;
-    }
-    .fork-card:hover { transform: translateY(-4px); border-color: var(--primary); box-shadow: var(--glow); }
-    .fork-title { font-size: 1rem; font-weight: 700; margin-bottom: 6px; color: var(--primary); line-height: 1.3; }
-    .fork-desc { font-size: 0.8rem; color: var(--text-dim); margin-bottom: 8px; }
-    .fork-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
-    .fork-tag { padding: 2px 6px; background: rgba(255,255,255,0.06); border-radius: 12px; font-size: 0.65rem; color: var(--text-dim); border: 1px solid var(--border); }
+        .cloud:nth-child(2)::before {
+            width: 40px;
+            height: 40px;
+            top: -20px;
+            left: 15px;
+        }
 
-    /* 研学项目页面样式 */
-    .study-camp-page {
-      display: none;
-      max-width: 1000px;
-      margin: 0 auto;
-      padding: 20px 20px 100px;
-      position: relative;
-      z-index: 2;
-    }
-    .study-camp-page.active { display: block; }
-    .camp-tabs {
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-      margin-bottom: 30px;
-      flex-wrap: wrap;
-    }
-    .camp-tab {
-      padding: 10px 20px;
-      border-radius: 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text-dim);
-      font-weight: 600;
-      cursor: pointer;
-      transition: var(--transition);
-      font-size: 0.95rem;
-    }
-    .camp-tab:hover { border-color: var(--primary); color: var(--text); }
-    .camp-tab.active {
-      background: rgba(0, 240, 255, 0.12);
-      border-color: var(--primary);
-      color: var(--primary);
-      box-shadow: 0 0 15px rgba(0,240,255,0.2);
-    }
-    .camp-content { display: none; }
-    .camp-content.active { display: block; animation: fadeIn 0.4s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .cloud:nth-child(2)::after {
+            width: 35px;
+            height: 35px;
+            top: -15px;
+            left: 35px;
+        }
 
-    .camp-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 30px;
-      backdrop-filter: blur(12px);
-      margin-bottom: 20px;
-    }
-    .camp-card h3 {
-      font-size: 1.4rem; color: var(--primary); margin-bottom: 12px;
-      display: flex; align-items: center; gap: 10px;
-    }
-    .camp-card .camp-subtitle {
-      font-size: 1rem; color: var(--warning); margin-bottom: 16px; font-weight: 600;
-    }
-    .camp-card .camp-desc {
-      color: #cbd5e1; font-size: 0.95rem; line-height: 1.7; margin-bottom: 20px;
-      padding-bottom: 20px; border-bottom: 1px dashed var(--border);
-    }
-    .camp-highlights {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-    .highlight-item {
-      background: rgba(255,255,255,0.03);
-      padding: 16px;
-      border-radius: 10px;
-      border-left: 3px solid var(--secondary);
-    }
-    .highlight-item h5 { color: var(--text); margin-bottom: 6px; font-size: 0.95rem; }
-    .highlight-item p { color: var(--text-dim); font-size: 0.85rem; line-height: 1.5; }
-    .camp-footer {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      margin-top: 20px;
-      padding-top: 20px;
-      border-top: 1px dashed var(--border);
-    }
-    .camp-tag {
-      padding: 6px 14px;
-      background: rgba(0,240,255,0.08);
-      border-radius: 20px;
-      font-size: 0.8rem;
-      color: var(--primary);
-      border: 1px solid rgba(0,240,255,0.2);
-    }
+        @keyframes float {
+            from { left: -100px; }
+            to { left: 350px; }
+        }
 
-    /* Modal */
-    .modal-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(10px);
-      z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
-    }
-    .modal-overlay.active { opacity: 1; pointer-events: all; }
-    .modal-panel {
-      position: fixed; top: 0; right: 0; height: 100vh; width: 100%; max-width: 680px;
-      background: var(--surface); border-left: 1px solid var(--border);
-      backdrop-filter: blur(18px); padding: 35px 28px; overflow-y: auto;
-      transform: translateX(100%); transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: -12px 0 50px rgba(0,0,0,0.6);
-    }
-    .modal-overlay.active .modal-panel { transform: translateX(0); }
-    .close-btn {
-      position: absolute; top: 18px; right: 18px; background: none; border: none;
-      color: var(--text); font-size: 1.6rem; cursor: pointer; opacity: 0.6; transition: 0.2s;
-    }
-    .close-btn:hover { opacity: 1; transform: rotate(90deg); }
-    .modal-title { font-size: 1.7rem; font-weight: 800; margin-bottom: 8px; color: var(--primary); }
-    .modal-meta { color: var(--text-dim); font-size: 0.9rem; margin-bottom: 22px; display: flex; gap: 12px; flex-wrap: wrap; }
-    .section-title { font-size: 1.05rem; font-weight: 700; margin: 22px 0 10px; color: #fff; border-left: 3px solid var(--secondary); padding-left: 10px; }
-    .content-list { padding-left: 20px; color: #cbd5e1; margin-bottom: 15px; }
-    .content-list li { margin-bottom: 5px; line-height: 1.6; }
-    .stage-card { background: rgba(255,255,255,0.03); padding: 18px; border-radius: 12px; margin: 14px 0; border: 1px solid var(--border); }
-    .stage-card h5 { color: var(--primary); margin-bottom: 6px; font-size: 1.1rem; }
-    .stage-card .target { color: var(--warning); font-size: 0.8rem; margin-bottom: 8px; font-weight: 600; }
-    .stage-card .core { color: #94a3b8; font-size: 0.9rem; margin-bottom: 12px; font-style: italic; line-height: 1.5; padding: 8px 12px; background: rgba(255,255,255,0.03); border-radius: 8px; }
-    .stage-card ul { padding-left: 18px; color: #cbd5e1; font-size: 0.9rem; line-height: 1.6; }
-    .stage-card li { margin-bottom: 4px; }
-    .stage-card .output { color: var(--success); margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 0.9rem; line-height: 1.5; }
-    .stage-card .competition { color: #60a5fa; margin-top: 6px; font-size: 0.85rem; }
-    .roadmap-note { margin-top: 20px; padding: 14px; background: rgba(245,158,11,0.08); border-radius: 8px; border: 1px solid rgba(245,158,11,0.3); font-size: 0.85rem; color: #fbbf24; line-height: 1.5; }
+        /* 草地装饰 */
+        .grass {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 80px;
+            background: repeating-linear-gradient(
+                90deg,
+                #228B22 0px,
+                #228B22 18px,
+                #32CD32 18px,
+                #32CD32 20px
+            );
+        }
 
-    /* 响应式设计 - 平板端 (768px-1024px) */
-    @media (max-width: 1024px) {
-      .fork-cards { width: 90%; gap: 12px; }
-      .fork-card { padding: 14px; }
-      .camp-highlights { grid-template-columns: 1fr; }
-    }
+        /* MC 角色容器 */
+        .pet-container {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            cursor: grab;
+            transition: transform 0.1s;
+        }
 
-    /* 响应式设计 - 手机端 (小于768px) */
-    @media (max-width: 768px) {
-      .top-nav {
-        padding: 10px 15px;
-        gap: 6px;
-      }
-      .nav-tab {
-        padding: 6px 14px;
-        font-size: 0.85rem;
-      }
-      
-      header { padding: 30px 15px 15px; }
-      .subtitle { padding: 0 10px; font-size: 0.9rem; }
-      
-      .timeline-wrapper { padding: 15px 10px 60px; }
-      .timeline-line { left: 20px; }
-      
-      .node {
-        width: 100%;
-        left: 0 !important;
-        padding: 0 0 0 50px !important;
-        justify-content: flex-start !important;
-        margin-bottom: 40px;
-      }
-      .node-card {
-        max-width: 100%;
-        padding: 16px;
-      }
-      .node-point {
-        left: 12px !important;
-        right: auto !important;
-        transform: none !important;
-        width: 14px;
-        height: 14px;
-      }
-      .node-title { font-size: 1.05rem; }
-      .badge { font-size: 0.65rem; padding: 2px 6px; }
-      .tag { font-size: 0.7rem; padding: 2px 8px; }
-      
-      /* 分流区域移动端 */
-      .fork-section { margin: 30px 0 40px; }
-      .fork-line-h, .fork-line-v, .fork-line-top { display: none; }
-      .fork-cards {
-        flex-direction: column;
-        width: 100%;
-        gap: 12px;
-      }
-      .fork-card {
-        width: 100%;
-        padding: 14px;
-        position: relative;
-      }
-      .fork-card::before {
-        content: '';
-        position: absolute;
-        top: -12px;
-        left: 50%;
-        width: 2px;
-        height: 12px;
-        background: var(--primary);
-        transform: translateX(-50%);
-      }
-      .fork-title { font-size: 0.95rem; }
-      .fork-desc { font-size: 0.75rem; }
-      
-      /* 研学项目移动端 */
-      .study-camp-page { padding: 15px 10px 60px; }
-      .camp-tabs {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-        margin-bottom: 20px;
-      }
-      .camp-tab {
-        padding: 12px;
-        text-align: center;
-      }
-      .camp-card {
-        padding: 20px 16px;
-      }
-      .camp-card h3 { font-size: 1.2rem; }
-      .camp-card .camp-subtitle { font-size: 0.9rem; }
-      .camp-card .camp-desc { font-size: 0.9rem; }
-      .highlight-item { padding: 14px; }
-      .highlight-item h5 { font-size: 0.9rem; }
-      .highlight-item p { font-size: 0.8rem; }
-      .camp-footer {
-        flex-direction: column;
-        gap: 8px;
-      }
-      .camp-tag {
-        text-align: center;
-        font-size: 0.75rem;
-      }
-      
-      /* 模态框移动端 */
-      .modal-panel {
-        max-width: 100%;
-        border-left: none;
-        border-top: 1px solid var(--border);
-        padding: 30px 20px;
-      }
-      .modal-title { font-size: 1.4rem; }
-      .modal-meta { font-size: 0.85rem; }
-      .section-title { font-size: 1rem; }
-      .stage-card { padding: 14px; }
-      .stage-card h5 { font-size: 1rem; }
-    }
+        .pet-container:active {
+            cursor: grabbing;
+        }
 
-    /* 超小屏幕优化 (小于480px) */
-    @media (max-width: 480px) {
-      .node-card { padding: 14px; }
-      .node-title { font-size: 0.95rem; flex-direction: column; align-items: flex-start; gap: 4px; }
-      .badge { font-size: 0.6rem; }
-      .tags { gap: 4px; }
-      .tag { font-size: 0.65rem; padding: 2px 6px; }
-      
-      .fork-card { padding: 12px; }
-      .fork-title { font-size: 0.9rem; }
-      
-      .camp-card { padding: 16px 12px; }
-      .camp-card h3 { font-size: 1.1rem; flex-direction: column; align-items: flex-start; }
-      .camp-highlights { gap: 12px; }
-    }
+        /* 史蒂夫像素画 (使用 box-shadow) */
+        .steve {
+            width: 10px;
+            height: 10px;
+            background: transparent;
+            image-rendering: pixelated;
+            transform: scale(4);
+            transform-origin: center bottom;
+        }
 
-    /* 横屏手机优化 */
-    @media (max-height: 600px) and (orientation: landscape) {
-      .modal-panel { padding: 20px 15px; }
-      .camp-card { padding: 16px; margin-bottom: 12px; }
-    }
-  </style>
+        /* 使用多个 div 构建史蒂夫 */
+        .steve-head {
+            width: 8px;
+            height: 8px;
+            background: #FDBF6F;
+            position: absolute;
+            top: 0;
+            left: 1px;
+            box-shadow: 
+                inset 0 0 0 1px #000,
+                0 0 0 1px #000;
+        }
+
+        .steve-hair {
+            width: 8px;
+            height: 3px;
+            background: #4A2800;
+            position: absolute;
+            top: 0;
+            left: 1px;
+        }
+
+        .steve-body {
+            width: 8px;
+            height: 10px;
+            background: #00AAAA;
+            position: absolute;
+            top: 8px;
+            left: 1px;
+        }
+
+        .steve-legs {
+            width: 8px;
+            height: 6px;
+            background: #0000AA;
+            position: absolute;
+            top: 18px;
+            left: 1px;
+        }
+
+        .steve-arm-l {
+            width: 3px;
+            height: 8px;
+            background: #00AAAA;
+            position: absolute;
+            top: 8px;
+            left: -2px;
+        }
+
+        .steve-arm-r {
+            width: 3px;
+            height: 8px;
+            background: #00AAAA;
+            position: absolute;
+            top: 8px;
+            left: 9px;
+        }
+
+        /* 苦力怕 */
+        .creeper {
+            display: none;
+        }
+
+        .creeper-head {
+            width: 10px;
+            height: 10px;
+            background: #00AA00;
+            position: absolute;
+            top: 0;
+            left: 0;
+            image-rendering: pixelated;
+        }
+
+        .creeper-face {
+            position: absolute;
+            top: 2px;
+            left: 1px;
+            width: 8px;
+            height: 6px;
+        }
+
+        .creeper-eye {
+            width: 2px;
+            height: 2px;
+            background: #000;
+            position: absolute;
+            top: 1px;
+        }
+
+        .creeper-eye.left { left: 1px; }
+        .creeper-eye.right { right: 1px; }
+
+        .creeper-nose {
+            width: 4px;
+            height: 3px;
+            background: #000;
+            position: absolute;
+            top: 3px;
+            left: 2px;
+        }
+
+        .creeper-mouth {
+            width: 4px;
+            height: 1px;
+            background: #000;
+            position: absolute;
+            top: 6px;
+            left: 2px;
+        }
+
+        .creeper-body {
+            width: 8px;
+            height: 10px;
+            background: #00AA00;
+            position: absolute;
+            top: 10px;
+            left: 1px;
+        }
+
+        .creeper-legs {
+            width: 8px;
+            height: 4px;
+            background: #00AA00;
+            position: absolute;
+            top: 20px;
+            left: 1px;
+        }
+
+        .creeper-leg {
+            width: 2px;
+            height: 4px;
+            background: #008800;
+            position: absolute;
+            top: 0;
+        }
+
+        .creeper-leg:nth-child(1) { left: 0; }
+        .creeper-leg:nth-child(2) { left: 2px; }
+        .creeper-leg:nth-child(3) { left: 4px; }
+        .creeper-leg:nth-child(4) { left: 6px; }
+
+        /* 对话气泡 */
+        .bubble {
+            position: absolute;
+            background: #fff;
+            border: 2px solid #000;
+            border-radius: 5px;
+            padding: 5px 8px;
+            font-size: 10px;
+            color: #000;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .bubble.show {
+            opacity: 1;
+        }
+
+        .bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid #000;
+        }
+
+        /* 爱心特效 */
+        .heart {
+            position: absolute;
+            font-size: 16px;
+            color: #FF69B4;
+            animation: heartFloat 1s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes heartFloat {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-50px) scale(1.5);
+            }
+        }
+
+        /* 跳跃动画 */
+        .jumping {
+            animation: jump 0.5s ease-out;
+        }
+
+        @keyframes jump {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-30px); }
+        }
+
+        /* 行走动画 */
+        .walking {
+            animation: walk 0.3s infinite alternate;
+        }
+
+        @keyframes walk {
+            from { transform: translateX(-50%) rotate(-5deg); }
+            to { transform: translateX(-50%) rotate(5deg); }
+        }
+
+        /* 控制按钮 */
+        .controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn {
+            width: 25px;
+            height: 25px;
+            background: #8B4513;
+            border: 2px solid #000;
+            color: #fff;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn:hover {
+            background: #A0522D;
+        }
+
+        /* 标题 */
+        .title {
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: #fff;
+            text-shadow: 1px 1px 0 #000;
+        }
+    </style>
 </head>
 <body>
-  <div class="bg-grid"></div>
-  <div class="bg-glow"></div>
-
-  <!-- 顶部导航栏 -->
-  <nav class="top-nav">
-    <div class="nav-tab active" onclick="switchPage('curriculum')">📚 课程规划</div>
-    <div class="nav-tab" onclick="switchPage('camp')">🌍 假期研学项目</div>
-  </nav>
-
-  <!-- 课程规划页面 -->
-  <div id="page-curriculum" class="page-section">
-    <header>
-      <h1>AI-Native 学习规划路线图</h1>
-      <p class="subtitle">从计算机应用基础到 PBL 科研实践，构建面向未来的青少年 AI 工程与学术能力底座</p>
-      <div class="progress-bar">
-        <div class="progress-fill" id="globalProgress"></div>
-      </div>
-    </header>
-
-    <main class="timeline-wrapper">
-      <div class="timeline-line"></div>
-      <div id="timeline-nodes"></div>
-    </main>
-  </div>
-
-  <!-- 假期研学项目页面 -->
-  <div id="page-camp" class="page-section study-camp-page">
-    <header>
-      <h1>醋溜·长期研学项目矩阵</h1>
-      <p class="subtitle">打破教室边界，在真实世界中完成跨学科探究与技术实践。三大核心研学项目常年招募，灵活匹配升学节奏。</p>
-    </header>
-    
-    <div class="camp-tabs">
-      <div class="camp-tab active" onclick="switchCamp('field-recording')">🎙️ 田野录音项目</div>
-      <div class="camp-tab" onclick="switchCamp('botany')">🌿 植物多样性科考</div>
-      <div class="camp-tab" onclick="switchCamp('documentary')">🎬 纪录片研学营</div>
+    <div class="scene">
+        <div class="title">🎮 MC 桌宠</div>
+        
+        <!-- 云朵 -->
+        <div class="cloud"></div>
+        <div class="cloud"></div>
+        
+        <!-- 草地 -->
+        <div class="grass"></div>
+        
+        <!-- 宠物容器 -->
+        <div class="pet-container" id="pet">
+            <div class="bubble" id="bubble">你好！我是史蒂夫!</div>
+            
+            <!-- 史蒂夫 -->
+            <div class="steve" id="steve">
+                <div class="steve-hair"></div>
+                <div class="steve-head"></div>
+                <div class="steve-arm-l"></div>
+                <div class="steve-arm-r"></div>
+                <div class="steve-body"></div>
+                <div class="steve-legs"></div>
+            </div>
+            
+            <!-- 苦力怕 -->
+            <div class="creeper" id="creeper">
+                <div class="creeper-head">
+                    <div class="creeper-face">
+                        <div class="creeper-eye left"></div>
+                        <div class="creeper-eye right"></div>
+                        <div class="creeper-nose"></div>
+                        <div class="creeper-mouth"></div>
+                    </div>
+                </div>
+                <div class="creeper-body"></div>
+                <div class="creeper-legs">
+                    <div class="creeper-leg"></div>
+                    <div class="creeper-leg"></div>
+                    <div class="creeper-leg"></div>
+                    <div class="creeper-leg"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 控制按钮 -->
+        <div class="controls">
+            <div class="btn" id="switchBtn" title="切换角色">🔄</div>
+            <div class="btn" id="walkBtn" title="自动行走">🚶</div>
+        </div>
     </div>
 
-    <!-- 田野录音 -->
-    <div id="camp-field-recording" class="camp-content active">
-      <div class="camp-card">
-        <h3>🎙️ 田野录音·听见即将消失的声音</h3>
-        <div class="camp-subtitle">非遗文化保护 × 数字技术 × 人文社科</div>
-        <div class="camp-desc">
-          由醋溜户外学院发起的长期文化保护项目。带领学生深入少数民族原生聚落，利用尖端录音设备与专业技术，聆听、记录并数字化保存那些濒临失传的文化瑰宝与民族音乐。学生将完整经历"实地采风 → 数字处理 → 区块链存证 → AI 修复"的技术链路，产出具有学术与人文双重价值的文化档案。
-        </div>
-        <div class="camp-highlights">
-          <div class="highlight-item">
-            <h5>🎯 核心任务</h5>
-            <p>深入原生村落，对接当地文化站；进行田野调查与文化讲解；录制非遗民歌与仪式声音；完成"声音的迁徙"主题工作坊与跨区域对比研究。</p>
-          </div>
-          <div class="highlight-item">
-            <h5>👥 推荐人群</h5>
-            <p>适合对人文社科、人类学、音乐学、数字媒体技术感兴趣的学生。无需专业音乐基础，重在跨文化理解力与技术应用能力。</p>
-          </div>
-          <div class="highlight-item">
-            <h5>🚀 升学助力</h5>
-            <p>产出可写进文书的真实科研与非遗保护经历；建立多元文化格局与人文研究素养；权威背景提升项目，展现社会责任感与跨学科执行力。</p>
-          </div>
-        </div>
-        <div class="camp-footer">
-          <span class="camp-tag">📅 长期项目/多地轮转</span>
-          <span class="camp-tag">🎓 适合 G8 及以上</span>
-          <span class="camp-tag">📜 官方科考证书</span>
-          <span class="camp-tag">🌍 跨区域对比研究</span>
-        </div>
-      </div>
-    </div>
+    <script>
+        const pet = document.getElementById('pet');
+        const steve = document.getElementById('steve');
+        const creeper = document.getElementById('creeper');
+        const bubble = document.getElementById('bubble');
+        const switchBtn = document.getElementById('switchBtn');
+        const walkBtn = document.getElementById('walkBtn');
+        
+        let isSteve = true;
+        let isWalking = false;
+        let walkInterval = null;
+        let bubbleTimeout = null;
 
-    <!-- 植物科考 -->
-    <div id="camp-botany" class="camp-content">
-      <div class="camp-card">
-        <h3>🌿 植物多样性 AI 科考</h3>
-        <div class="camp-subtitle">自然生态 × AI 物种识别 × 完整科研思维</div>
-        <div class="camp-desc">
-          走进云雾缭绕的自然博物馆级生态圈，跟随植物学专家深入珍稀物种栖息地。学生将化身野外科学家，完成"观察 → 采样 → 分析 → 报告"的完整科研流程。结合 AI 物种识别技术与数字化档案建立，亲手制作植物标本与科学画，在自然扎根中培养严谨的科学探究能力与生态敬畏心。
-        </div>
-        <div class="camp-highlights">
-          <div class="highlight-item">
-            <h5>🔬 核心任务</h5>
-            <p>生态调查与珍稀物种观察；植物标本制作与解剖实验；AI 物种识别与植物 App 应用实操；创作专业植物科学画；撰写 AI 科考报告与科学探究成果。</p>
-          </div>
-          <div class="highlight-item">
-            <h5>👥 推荐人群</h5>
-            <p>适合对生物学、环境科学、生态学、AI 应用感兴趣的学生。G5 及以上即可参与，是自然科考入门与科研思维启蒙的绝佳起点。</p>
-          </div>
-          <div class="highlight-item">
-            <h5>🚀 升学助力</h5>
-            <p>获得官方科考证书与成长记录认证；积累可持续深化的科研经历；为生物/环境类专业申请提供强有力的实地研究背书；展现科学探究热情与长期主义精神。</p>
-          </div>
-        </div>
-        <div class="camp-footer">
-          <span class="camp-tag">📅 长期项目/夏季常设</span>
-          <span class="camp-tag">🎓 适合 G5 及以上</span>
-          <span class="camp-tag">📜 官方科考证书</span>
-          <span class="camp-tag">🤖 AI 科创实践</span>
-        </div>
-      </div>
-    </div>
+        // 台词库
+        const phrases = [
+            '你好呀!',
+            '今天挖矿了吗?',
+            '小心苦力怕!',
+            '钻石在哪里?',
+            '要一起建房吗?',
+            '晚上有怪物哦!',
+            '我需要食物!',
+            '这方块不错!'
+        ];
 
-    <!-- 纪录片研学 -->
-    <div id="camp-documentary" class="camp-content">
-      <div class="camp-card">
-        <h3>🎬 凤凰卫视・纪录片研学营</h3>
-        <div class="camp-subtitle">国际传媒平台 × 7天沉浸式创作 × 官方展播</div>
-        <div class="camp-desc">
-          醋溜联合凤凰卫视官方推出的顶级传媒研学项目。依托《海错图之人鱼传说》纪录片 IP，由 MIT 教授与知名导演联合授课。学员将走进渔村、海岛实地采风，全程参与调研、拍摄、剪辑全流程。最终作品将在凤凰卫视平台展播，并颁发官方认证证书，是留学背景提升的稀缺性王牌项目。
-        </div>
-        <div class="camp-highlights">
-          <div class="highlight-item">
-            <h5>🎥 核心任务</h5>
-            <p>纪录片工坊与幕后素材解析；走进凤凰卫视总部参访演播室；跨文化调研与街头专访；实地出海追踪与生态考察；专属录制个人专访视频；剪辑实训与成果发布。</p>
-          </div>
-          <div class="highlight-item">
-            <h5>👥 推荐人群</h5>
-            <p>面向 10 岁及以上学员。契合传媒影视、人文社科、环境科学、海洋生物等专业发展方向。适合渴望提升英语沟通、团队协作与国际视野的学生。</p>
-          </div>
-          <div class="highlight-item">
-            <h5>🚀 升学助力</h5>
-            <p>凤凰卫视官方 IP 项目，稀缺性极强；专属纪录片作品 + 官方认证证书，权威履历背书；丰富个人故事，充分展现实践能力与创新思维；有效增强名校申请竞争力。</p>
-          </div>
-        </div>
-        <div class="camp-footer">
-          <span class="camp-tag">📅 长期项目/多期轮转</span>
-          <span class="camp-tag">🎓 适合 10 岁+</span>
-          <span class="camp-tag">📺 凤凰卫视官方证书</span>
-          <span class="camp-tag">🎬 作品官方展播</span>
-        </div>
-      </div>
-    </div>
-  </div>
+        // 显示对话气泡
+        function showBubble(text) {
+            bubble.textContent = text;
+            bubble.classList.add('show');
+            
+            if (bubbleTimeout) clearTimeout(bubbleTimeout);
+            bubbleTimeout = setTimeout(() => {
+                bubble.classList.remove('show');
+            }, 2000);
+        }
 
-  <div class="modal-overlay" id="modal">
-    <div class="modal-panel">
-      <button class="close-btn" onclick="closeModal()">✕</button>
-      <h2 class="modal-title" id="mTitle"></h2>
-      <div class="modal-meta" id="mMeta"></div>
-      <div id="mContent"></div>
-    </div>
-  </div>
+        // 创建爱心
+        function createHeart(x, y) {
+            const heart = document.createElement('div');
+            heart.className = 'heart';
+            heart.textContent = '❤️';
+            heart.style.left = x + 'px';
+            heart.style.top = y + 'px';
+            pet.appendChild(heart);
+            
+            setTimeout(() => heart.remove(), 1000);
+        }
 
-<script>
-  // 页面切换逻辑
-  function switchPage(page) {
-    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.page-section').forEach(p => p.style.display = 'none');
-    if (page === 'curriculum') {
-      document.querySelector('.nav-tab:nth-child(1)').classList.add('active');
-      document.getElementById('page-curriculum').style.display = 'block';
-    } else {
-      document.querySelector('.nav-tab:nth-child(2)').classList.add('active');
-      document.getElementById('page-camp').style.display = 'block';
-      document.getElementById('page-camp').classList.add('active');
-    }
-    window.scrollTo(0, 0);
-  }
+        // 切换角色
+        function switchCharacter() {
+            isSteve = !isSteve;
+            steve.style.display = isSteve ? 'block' : 'none';
+            creeper.style.display = isSteve ? 'none' : 'block';
+            showBubble(isSteve ? '我是史蒂夫!' : '嘶嘶...');
+        }
 
-  // 研学选项卡切换
-  function switchCamp(campId) {
-    document.querySelectorAll('.camp-tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.camp-content').forEach(c => c.classList.remove('active'));
-    event.target.classList.add('active');
-    document.getElementById('camp-' + campId).classList.add('active');
-  }
+        // 跳跃
+        function jump() {
+            pet.classList.add('jumping');
+            setTimeout(() => pet.classList.remove('jumping'), 500);
+        }
 
-  const courses = [
-    {
-      id: 'v1', title: 'Vibe Coding 初阶', target: '5～6年级', status: 'completed',
-      tags: ['AI协作规范', 'HTML基础', '轻量Web/3D', 'LLM API接入'],
-      core: '阶段核心定位：计算机应用知识与 AI 工程基础<br>本阶段为入门基础层，聚焦计算机常识、数字工具应用、AI 辅助开发基础流程、简易 Web 工程实操。',
-      content: ['氛围编程基础理念', '标准化需求梳理与AI对话协作', 'HTML网页基础与静态搭建', 'AI辅助版式设计与美化', 'AI生成代码纠错与迭代', '多文件项目结构与工程规范', '软件运行基础逻辑', '前后端基础概念认知', 'Web端3D场景构建基础', 'Python调用本地大模型API'],
-      output: '熟悉Vibe Coding理念，可独立制作个性化Web小应用。<br>具备工程文件管理与基础问题排查能力。<br>掌握智能交互类应用实操能力。',
-      fusion: '🔗 <strong>学习总结</strong>：已扎实掌握 AI 辅助开发范式与 Web 工程基础。'
-    },
-    {
-      id: 'v2', title: 'Vibe Coding 中阶', target: '6～7年级', status: 'next',
-      tags: ['数据处理', '交互工具开发', '前后端联动', '轻量化SaaS'],
-      core: '阶段核心定位：数据处理应用能力与交互式软件工程开发<br>对接初中数学统计核心知识点，建立初级数据建模与软件工程应用能力。',
-      content: ['标准化数据概念与数据集结构', 'Python数据读取与CSV/JSON处理', 'AI辅助数据清洗与条件筛选', '基础统计量计算与对比分析', '前端交互逻辑与动态图表渲染', '可复用函数设计与模块化整理', '前后端分离架构与API调用', '后端处理与前端异步联动', '多模块系统架构与自动化封装', '轻量化SaaS平台整合交付'],
-      output: '能够独立完成数据集清洗、特征分析与可视化展示。<br>具备基于真实数据开展探究性分析的能力。<br>具备小型应用型软件项目整体开发能力。',
-      fusion: '📅 <strong>规划说明</strong>：建立初级数据建模与软件工程应用能力。'
-    },
-    {
-      id: 'py', title: 'Python 核心基础', target: '衔接枢纽', status: 'future',
-      tags: ['语法基石', '函数封装', '数据结构', '编程思维'],
-      core: '阶段核心定位：底层逻辑构建与自动化脚本能力<br>为后续高阶智能体开发、算法实战与科研建模提供坚实的代码实现基础。',
-      content: ['计算机与编程基础概念', '变量、数据类型与运算符', '分支语句与条件判断', 'for/while循环与序列操作', '列表、元组、集合、字典数据结构', '用户自定义函数设计', '字符编码与字符串处理'],
-      output: '系统掌握 Python 编程核心语法与数据结构。<br>能够设计自定义函数，具备模块化编程思维。',
-      fusion: '📌 <strong>路径提示</strong>：建议在中阶课程中期或结束后系统学习。'
-    },
-    // 分化节点
-    { id: 'fork', type: 'fork' },
-    {
-      id: 'v3', title: 'Vibe Coding 高阶', target: '8～9年级', status: 'future',
-      tags: ['多模型协同', 'Agent架构', '自动化工作流', '云端部署'],
-      core: '阶段核心定位：系统工程设计与 AI 智能体研发实践<br>面向高中科研前置能力培养，重点训练复杂系统架构与产品级工程交付。',
-      content: ['Claude Code本地环境配置', '多大模型协同与混合调用', '高阶Python脚本与算法封装', 'Flask标准化前后端工程', 'AI智能体感知-规划-执行闭环', '数据分析自动化工作流设计', '智能体框架封装与报告输出', '多领域数据集解析与时序建模', '大模型深度集成与自然语言交互', '产品级系统优化与云端部署'],
-      output: '掌握现代 AI 本地工程开发范式与快速原型搭建能力。<br>掌握自动化智能工作流设计方法。<br>具备产品级工程收尾与云端部署能力。',
-      fusion: '🔗 <strong>高阶融合释放</strong>：全面调用前期积累的算法思维与数据建模能力。'
-    },
-    {
-      id: 'pbl', title: '科研实战层', target: '9年级～本科', status: 'future',
-      tags: ['PBL项目式', 'HiMCM竞赛', '学术规范', '顶会级产出'],
-      core: '阶段核心定位：真实场景科研探究与学术成果落地<br>依托前置技术基础，以项目式学习模式开展真实场景问题研究与学术成果产出。',
-      content: 'parallel',
-      output: '产出真实、可追溯、能力匹配的开源工程与技术报告/学术论文。',
-      fusion: '🔗 <strong>全栈融合期</strong>：三线能力统一服务于课题。'
-    }
-  ];
+        // 自动行走
+        function toggleWalk() {
+            isWalking = !isWalking;
+            walkBtn.style.background = isWalking ? '#228B22' : '#8B4513';
+            
+            if (isWalking) {
+                pet.classList.add('walking');
+                walkInterval = setInterval(() => {
+                    const currentLeft = parseInt(pet.style.left) || 150;
+                    const newLeft = currentLeft + (Math.random() > 0.5 ? 20 : -20);
+                    pet.style.left = Math.max(50, Math.min(250, newLeft)) + 'px';
+                    
+                    if (Math.random() > 0.7) {
+                        const phrase = phrases[Math.floor(Math.random() * phrases.length)];
+                        showBubble(phrase);
+                    }
+                }, 1000);
+            } else {
+                pet.classList.remove('walking');
+                clearInterval(walkInterval);
+            }
+        }
 
-  const parallelData = {
-    algo_track: {
-      title: '🥉 USACO 算法竞赛路径', target: '计算思维与算法实战',
-      core: '阶段核心定位：计算思维建立与基础算法能力培养<br>通过系统学习数据结构与算法设计，建立严谨的计算思维，掌握问题分解、复杂度分析与代码实现的基本能力。',
-      content: ['列表/数组、元组、集合、字典的应用', '排序算法原理与实现', '时间/空间复杂度分析', '输入输出处理与矩形几何建模', '模拟法、完全搜索与二维网格遍历', '贪心算法与递归思想建立', '图论基础与DFS/BFS原理', '前缀和、差分、坐标压缩、双指针', '二分查找、动态规划入门、优先级队列', '树结构、并查集、最短路径算法'],
-      output: '能够独立完成数据结构设计与算法实现<br>具备解决USACO铜/银级难度竞赛题目的能力<br>建立系统的计算思维与复杂问题分解能力',
-      competition: 'USACO铜级/银级竞赛、蓝桥杯、NOIP等'
-    },
-    hardware_track: {
-      title: '🔧 硬件工程路径', target: '从创客启蒙到产品创新',
-      core: '阶段核心定位：硬件兴趣启蒙 → AI工具赋能 → 系统整合 → 从0到1创新<br>通过"理论+实践"模式，掌握电子电路、传感器协同、嵌入式编程与AI模型部署。',
-      content: ['基础电路连接与物联网传感器应用', 'Mixly图形化编程与3D外壳设计', 'ESP32主控板WiFi/蓝牙通信控制', 'AI数据分析监控与设备间通信', 'AI桌面助手、机械臂、自动驾驶小车复刻', '系统整合、工业产品设计与PRD撰写', '能力测评→定制方案→项目执行→学术路演', '跨学科应用与MIT风格视频/论文产出'],
-      output: '掌握从电路基础到AI嵌入式部署的全栈硬件工程能力<br>具备系统整合、产品思维与工程师视角<br>能够完成商业级原型复刻或从0到1创新产品',
-      competition: '蓝桥杯、NOC、宋庆龄发明大赛、高阶科创赛事'
-    },
-    ds_track: {
-      title: '📊 数据科学方向', target: '数据分析与机器学习能力培养',
-      core: '阶段核心定位：数据驱动思维与科研能力构建<br>系统学习数据处理、可视化、统计分析与机器学习，培养数据驱动的科研能力。',
-      content: ['NumPy数组运算与Pandas数据操作', '数据清洗、缺失值处理与透视表', 'Matplotlib/Seaborn/Plotly可视化', '描述性统计、假设检验、相关性分析', 'Scikit-learn基础与监督/无监督学习', '模型评估、交叉验证与Kaggle实战', '真实数据集分析项目与学术报告撰写'],
-      output: '掌握数据处理与可视化的核心技能<br>具备统计分析能力与机器学习模型构建基础<br>能够独立完成数据驱动的探究性科研项目',
-      competition: 'Kaggle竞赛、HiMCM数学建模竞赛'
-    },
-    camp_track: {
-      title: '🌍 假期研学项目', target: '真实世界探究 × 跨学科实践',
-      core: '阶段核心定位：打破教室边界，在真实场景中完成技术落地与人文/自然科学探究<br>醋溜长期运营的三大核心营地：田野录音、植物科考、纪录片研学。灵活匹配学生升学节奏与兴趣方向。',
-      content: ['🎙️ 田野录音：非遗文化数字化保存与跨文化对比研究', '🌿 植物科考：AI物种识别、生态调查与完整科研流程训练', '🎬 纪录片研学：凤凰卫视官方平台沉浸式创作与全球展播', '完整技术链路实践：录音→数字化→区块链→AI / 观察→采样→分析→报告', '跨学科能力构建：人文社科素养 + 科技应用能力 + 国际视野'],
-      output: '获得官方认证证书与权威背景提升背书<br>产出可写进文书的真实科研/创作经历<br>建立多元文化格局、科学探究精神与传媒表达能力<br>为留学申请、专业选择提供强竞争力支撑',
-      competition: '非遗保护项目/自然科考证书/凤凰卫视官方展播'
-    },
-    pbl_primary: { title: '🔬 初级 AI-Native PBL（9-10年级）', target: '初高中数学建模与工程流程',
-      core: '阶段核心定位：完整项目流程训练与基础建模能力<br>对标初高中数学建模探究思路，侧重问题拆解、模型建立、工程实现与总结表达能力。',
-      content: ['真实场景课题筛选与问题定义', '基础数理建模、变量设计与实验设计', '基于AI工程能力完成项目搭建', '项目测试、结果分析与技术文档撰写'],
-      output: '可公开运行的完整开源项目工程<br>结构规范的项目技术研究报告<br>科创论坛/区域学术活动分享演讲',
-      competition: '校级/区域科创论坛、HiMCM'
-    },
-    pbl_mid: { title: '📈 中级 AI-Native PBL（11-12年级）', target: '细分领域创新与学术规范',
-      core: '阶段核心定位：细分领域专项研究与学术规范训练<br>适配高中升学背景提升需求，聚焦细分领域专项问题，研究深度与技术复杂度全面升级。',
-      content: ['细分领域前沿调研与创新性课题立项', '精细化建模、多组对照实验与数据论证', '规范化开源代码开发与版本管理', '学术论文结构训练与创新点提炼', '两轮完整学术会议投稿辅导'],
-      output: '注释完整、可迭代升级的开源项目代码<br>符合学术会议格式的会议论文初稿<br>完整的科创履历与项目作品集',
-      competition: '国际高中生科创竞赛、学术会议投稿'
-    },
-    pbl_high: { title: '🎓 高阶 AI-Native PBL（本科及以上）', target: '前沿技术研发与顶会级产出',
-      core: '阶段核心定位：前沿技术创新与高校科研范式接轨<br>对标高校本科科研培养体系，聚焦行业前沿与系统研发类课题。',
-      content: ['前沿技术文献调研与空白创新点挖掘', '复杂系统建模、算法优化与实验论证', '完整原型系统架构设计与工程落地', '顶会级别学术写作与创新点凝练', '两轮学术会议投稿全流程深度辅导'],
-      output: '具备技术创新价值的完整开源项目<br>可独立运行的自研原型系统<br>满足高影响力学术会议投稿标准的论文初稿',
-      competition: '顶会/核心期刊投稿、高校科研项目对接'
-    },
-    himcm: { title: '📊 HiMCM 美国高中生数学建模竞赛', target: '数学建模与算法求解实战',
-      core: '阶段核心定位：真实问题数学建模与学术论证能力<br>与初级PBL并行的竞赛级实践。聚焦真实社会/经济/环境问题的数学建模与算法求解。',
-      content: ['真实问题界定与数学模型构建', '数据采集、清洗与假设验证', '算法设计与编程求解', '学术论文撰写规范与逻辑论证', '团队分工协作与实战模拟'],
-      output: '符合HiMCM评审标准的完整建模论文<br>可复现的求解算法代码与数据集<br>竞赛履历与团队协作能力证明',
-      competition: 'HiMCM/ICM 国际数学建模竞赛'
-    }
-  };
+        // 拖拽功能
+        let isDragging = false;
+        let startX, startY, startLeft, startTop;
 
-  const container = document.getElementById('timeline-nodes');
-  courses.forEach((c, i) => {
-    if (c.type === 'fork') {
-      const forkDiv = document.createElement('div');
-      forkDiv.className = 'fork-section';
-      forkDiv.innerHTML = `
-        <div class="fork-line-top"></div>
-        <div class="fork-line-h"></div>
-        <div class="fork-line-v left"></div>
-        <div class="fork-line-v mid-left"></div>
-        <div class="fork-line-v mid-right"></div>
-        <div class="fork-line-v right"></div>
-        <div class="fork-cards">
-          <div class="fork-card" onclick="openForkModal('algo_track', '🥉 算法竞赛路径')">
-            <div class="fork-title">🥉 算法竞赛路径</div>
-            <div class="fork-desc">USACO铜/银 / 计算思维</div>
-            <div class="fork-tags"><span class="fork-tag">竞赛导向</span><span class="fork-tag">逻辑思维</span></div>
-          </div>
-          <div class="fork-card" onclick="openForkModal('hardware_track', '🔧 硬件工程路径')">
-            <div class="fork-title">🔧 硬件工程路径</div>
-            <div class="fork-desc">创客启蒙 / AIoT</div>
-            <div class="fork-tags"><span class="fork-tag">产品思维</span><span class="fork-tag">嵌入式</span></div>
-          </div>
-          <div class="fork-card" onclick="openForkModal('ds_track', '📊 数据科学路径')">
-            <div class="fork-title">📊 数据科学路径</div>
-            <div class="fork-desc">数据分析 / 机器学习</div>
-            <div class="fork-tags"><span class="fork-tag">科研支撑</span><span class="fork-tag">建模</span></div>
-          </div>
-          <div class="fork-card" onclick="openForkModal('camp_track', '🌍 假期研学项目')">
-            <div class="fork-title">🌍 假期研学项目</div>
-            <div class="fork-desc">真实探究 / 跨学科实践</div>
-            <div class="fork-tags"><span class="fork-tag">背景提升</span><span class="fork-tag">长期运营</span></div>
-          </div>
-        </div>
-      `;
-      container.appendChild(forkDiv);
-    } else {
-      const node = document.createElement('div');
-      node.className = `node ${c.status}`;
-      const statusLabel = c.status === 'completed' ? '✅ 已结业' : c.status === 'next' ? '📅 规划衔接中' : '🔮 未来路径';
-      node.innerHTML = `
-        <div class="node-card" onclick="openModal(${i})">
-          <div class="node-title">
-            <span class="badge ${c.status}">${statusLabel}</span>
-            ${c.title}
-          </div>
-          <div style="color: var(--text-dim); font-size: 0.85rem;">适配学段：${c.target}</div>
-          <div class="tags">
-            ${c.tags.map(t => `<span class="tag">${t}</span>`).join('')}
-          </div>
-        </div>
-        <div class="node-point"></div>
-      `;
-      container.appendChild(node);
-    }
-  });
+        pet.addEventListener('mousedown', (e) => {
+            if (e.target.classList.contains('btn')) return;
+            
+            isDragging = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            startLeft = parseInt(pet.style.left) || 150;
+            startTop = parseInt(pet.style.top) || 0;
+            pet.style.cursor = 'grabbing';
+        });
 
-  const modal = document.getElementById('modal');
-  function openModal(index) {
-    const c = courses[index];
-    if (c.type === 'fork') return;
-    const statusText = c.status === 'completed' ? '已结业' : c.status === 'next' ? '规划衔接中' : '未来路径';
-    document.getElementById('mTitle').innerText = c.title;
-    document.getElementById('mMeta').innerHTML = `<span>🎯 适配：${c.target}</span><span>📊 状态：${statusText}</span>`;
-    
-    let html = '';
-    if (c.content === 'parallel') {
-      html += `<div class="section-title">🔬 科研实战层路径</div>`;
-      html += renderTrackCard(parallelData.pbl_primary);
-      html += renderTrackCard(parallelData.himcm);
-      html += `<div class="section-title">📈 进阶科研路径</div>`;
-      html += renderTrackCard(parallelData.pbl_mid);
-      html += renderTrackCard(parallelData.pbl_high);
-    } else {
-      html += `<div class="section-title">📍 阶段核心定位</div><p style="color:#cbd5e1;margin-bottom:15px">${c.core}</p>`;
-      html += `<div class="section-title">📖 学习内容</div><ul class="content-list">${c.content.map(i => `<li>${i}</li>`).join('')}</ul>`;
-      html += `<div class="section-title">🎯 能力产出</div><p style="color:#cbd5e1;margin-bottom:15px">${c.output}</p>`;
-    }
-    html += `<div style="margin-top:24px;padding:16px;background:rgba(0,240,255,0.05);border-radius:8px;border:1px solid var(--border)">${c.fusion}</div>`;
-    if (c.status === 'future') {
-      html += `<div class="roadmap-note">💡 <strong>规划提示：</strong>本课程属于中长期能力储备路径，实际开课时序将根据评估结果动态安排。</div>`;
-    }
-    document.getElementById('mContent').innerHTML = html;
-    modal.classList.add('active');
-    document.body.style.overflow = 'hidden';
-  }
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            
+            const deltaX = e.clientX - startX;
+            const deltaY = e.clientY - startY;
+            
+            let newLeft = startLeft + deltaX;
+            newLeft = Math.max(50, Math.min(250, newLeft));
+            
+            pet.style.left = newLeft + 'px';
+        });
 
-  function openForkModal(dataKey, title) {
-    const data = parallelData[dataKey];
-    document.getElementById('mTitle').innerText = title;
-    document.getElementById('mMeta').innerHTML = `<span>🎯 方向：${data.target}</span>`;
-    
-    let html = `<div class="section-title">📍 阶段核心定位</div><p style="color:#cbd5e1;margin-bottom:15px">${data.core}</p>`;
-    html += `<div class="section-title">📖 学习内容</div><ul class="content-list">${data.content.map(i => `<li>${i}</li>`).join('')}</ul>`;
-    html += `<div class="section-title">🎯 能力产出</div><p style="color:#cbd5e1;margin-bottom:15px">${data.output}</p>`;
-    html += `<div style="margin-top:24px;padding:16px;background:rgba(0,240,255,0.05);border-radius:8px;border:1px solid var(--border)"> <strong>路径融合建议</strong>：${dataKey === 'algo_track' ? '算法路径侧重逻辑与效率，直接赋能高阶Agent规划。' : dataKey === 'hardware_track' ? '硬件路径侧重感知与执行，赋能具身智能项目。' : dataKey === 'ds_track' ? '数据科学路径侧重分析与建模，为PBL提供数据论证。' : '研学项目侧重真实场景探究，是技术落地与人文/科学素养的试金石。可点击顶部【假期研学项目】菜单查看三大营地详细规划。'}</div>`;
-    html += `<div class="roadmap-note">💡 <strong>提示：</strong>本路径可与其他赛道同步学习。研学项目为长期运营，灵活匹配假期安排。</div>`;
-    
-    document.getElementById('mContent').innerHTML = html;
-    modal.classList.add('active');
-    document.body.style.overflow = 'hidden';
-  }
+        document.addEventListener('mouseup', () => {
+            if (isDragging) {
+                isDragging = false;
+                pet.style.cursor = 'grab';
+            }
+        });
 
-  function renderTrackCard(data) {
-    return `<div class="stage-card">
-        <h5>${data.title}</h5>
-        <div class="target">🎯 ${data.target}</div>
-        <div class="core">${data.core}</div>
-        <div style="margin-bottom:8px"><strong style="color:#fff">📖 学习内容：</strong></div>
-        <ul>${data.content.map(item => `<li>${item}</li>`).join('')}</ul>
-        <div class="output"><strong>🎯 能力产出：</strong>${data.output}</div>
-        <div class="competition"><strong>🏆 赛事/产出方向：</strong>${data.competition}</div>
-      </div>`;
-  }
+        // 点击互动
+        pet.addEventListener('click', (e) => {
+            if (e.target.classList.contains('btn') || isDragging) return;
+            
+            jump();
+            createHeart(e.clientX - 10, e.clientY - 20);
+            
+            const phrase = phrases[Math.floor(Math.random() * phrases.length)];
+            showBubble(phrase);
+        });
 
-  function closeModal() {
-    modal.classList.remove('active');
-    document.body.style.overflow = '';
-  }
-  modal.addEventListener('click', e => { if(e.target === modal) closeModal(); });
-  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModal(); });
+        // 按钮事件
+        switchBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            switchCharacter();
+        });
 
-  window.addEventListener('load', () => {
-    document.getElementById('globalProgress').style.width = '16%';
-  });
-</script>
+        walkBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleWalk();
+        });
+
+        // 键盘控制
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') {
+                const currentLeft = parseInt(pet.style.left) || 150;
+                pet.style.left = Math.max(50, currentLeft - 20) + 'px';
+            } else if (e.key === 'ArrowRight') {
+                const currentLeft = parseInt(pet.style.left) || 150;
+                pet.style.left = Math.min(250, currentLeft + 20) + 'px';
+            } else if (e.key === ' ' || e.key === 'ArrowUp') {
+                jump();
+            } else if (e.key.toLowerCase() === 'c') {
+                switchCharacter();
+            } else if (e.key.toLowerCase() === 'l') {
+                toggleWalk();
+            }
+        });
+
+        // 初始化位置
+        pet.style.left = '150px';
+    </script>
 </body>
 </html>
