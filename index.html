@@ -652,12 +652,20 @@
                 } else if (data.type === 'welcome') {
                     // 收到欢迎消息，切换到聊天界面
                     console.log('Received welcome message, switching to chat screen');
+                    
+                    // 关键修复：将房主添加到 peers Map 中
+                    // data.hostPeerId 是房主的 ID，data.hostName 是房主的名字
+                    if (data.hostPeerId && !peers.has(data.hostPeerId)) {
+                        peers.set(data.hostPeerId, { name: data.hostName, peerId: data.hostPeerId });
+                    }
+                    
                     // 显示房间号
                     document.getElementById('chatRoomCode').textContent = roomCode;
                     showScreen('chatScreen');
                     addSystemMessage('正在连接到聊天室...');
                     addSystemMessage(data.message);
-                    // 更新用户列表
+                    
+                    // 更新用户列表（现在包含房主和自己）
                     updatePeersList();
                 }
             }
