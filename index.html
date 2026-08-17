@@ -346,6 +346,7 @@
         let roomCode = '';
         let myPeerId = '';
         let isHost = false;
+        let peers = new Map(); // 存储已连接的 peers
         
         // 生成唯一的 Peer ID
         function generatePeerId() {
