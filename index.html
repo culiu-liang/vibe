@@ -322,6 +322,12 @@
 
             <!-- 聊天界面 -->
             <div id="chatScreen" class="screen">
+                <!-- 房间号显示栏 -->
+                <div class="room-info" style="margin-bottom: 15px; padding: 10px;">
+                    <span style="font-size: 14px; color: #666;">房间号：</span>
+                    <span id="chatRoomCode" style="font-size: 20px; font-weight: bold; color: #667eea; letter-spacing: 3px; font-family: monospace;"></span>
+                    <button class="btn copy-btn" style="padding: 5px 15px; font-size: 14px; margin-left: 10px;" onclick="copyChatRoomCode()">📋 复制</button>
+                </div>
                 <div class="chat-container">
                     <div class="peers-list">
                         <h4>在线用户 (<span id="chatPeerCount">1</span>)</h4>
@@ -646,6 +652,8 @@
                 } else if (data.type === 'welcome') {
                     // 收到欢迎消息，切换到聊天界面
                     console.log('Received welcome message, switching to chat screen');
+                    // 显示房间号
+                    document.getElementById('chatRoomCode').textContent = roomCode;
                     showScreen('chatScreen');
                     addSystemMessage('正在连接到聊天室...');
                     addSystemMessage(data.message);
@@ -692,23 +700,37 @@
             const peerCount = document.getElementById('peerCount');
             const chatPeerCount = document.getElementById('chatPeerCount');
             
-            let count = 1; // 房主自己
-            let html = '<span class="peer-item"><span class="status-indicator status-online"></span>' + username + ' (我)</span>';
+            // 构建所有用户的 Map，确保不重复
+            const allUsers = new Map();
             
+            // 添加房主（如果是房主模式）
             if (isHost) {
-                peers.forEach((peerInfo, peerId) => {
-                    count++;
-                    html += `<span class="peer-item"><span class="status-indicator status-online"></span>${peerInfo.name}</span>`;
-                });
-            } else {
-                peers.forEach((peerInfo, peerId) => {
-                    if (peerId !== myPeerId) {
-                        count++;
-                        const isMe = peerId === myPeerId ? ' (我)' : '';
-                        html += `<span class="peer-item"><span class="status-indicator status-online"></span>${peerInfo.name}${isMe}</span>`;
-                    }
-                });
+                allUsers.set(myPeerId || 'host', { name: username, isMe: true });
             }
+            
+            // 添加 peers 中的所有用户
+            peers.forEach((peerInfo, peerId) => {
+                if (!allUsers.has(peerId)) {
+                    allUsers.set(peerId, { 
+                        name: peerInfo.name, 
+                        isMe: peerId === myPeerId 
+                    });
+                }
+            });
+            
+            // 如果不是房主，确保自己也添加到列表
+            if (!isHost && myPeerId && !allUsers.has(myPeerId)) {
+                allUsers.set(myPeerId, { name: username, isMe: true });
+            }
+            
+            // 生成 HTML
+            let html = '';
+            allUsers.forEach((userInfo, peerId) => {
+                const displayText = userInfo.isMe ? `${userInfo.name} (我)` : userInfo.name;
+                html += `<span class="peer-item"><span class="status-indicator status-online"></span>${displayText}</span>`;
+            });
+            
+            const count = allUsers.size;
             
             if (listContainer) listContainer.innerHTML = html;
             if (chatListContainer) chatListContainer.innerHTML = html;
@@ -726,6 +748,16 @@
             });
         }
 
+        // 复制聊天室的房间号
+        function copyChatRoomCode() {
+            const code = document.getElementById('chatRoomCode').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                alert('房间号已复制到剪贴板！');
+            }).catch(() => {
+                alert('复制失败，请手动复制');
+            });
+        }
+
         // 进入聊天
         function enterChat() {
             if (isHost && connections.length === 0) {
@@ -733,9 +765,14 @@
                 return;
             }
             
-            // 添加自己的信息
-            peers.set(myPeerId || 'me', { name: username, peerId: myPeerId });
+            // 添加自己的信息（如果还没有）
+            if (!peers.has(myPeerId || 'host')) {
+                peers.set(myPeerId || 'host', { name: username, peerId: myPeerId });
+            }
             updatePeersList();
+            
+            // 显示房间号
+            document.getElementById('chatRoomCode').textContent = roomCode;
             
             showScreen('chatScreen');
             addSystemMessage('欢迎进入聊天室！');
