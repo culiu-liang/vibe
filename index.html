@@ -657,6 +657,8 @@
                     showScreen('chatScreen');
                     addSystemMessage('正在连接到聊天室...');
                     addSystemMessage(data.message);
+                    // 更新用户列表
+                    updatePeersList();
                 }
             }
         }
@@ -703,24 +705,29 @@
             // 构建所有用户的 Map，确保不重复
             const allUsers = new Map();
             
-            // 添加房主（如果是房主模式）
             if (isHost) {
-                allUsers.set(myPeerId || 'host', { name: username, isMe: true });
-            }
-            
-            // 添加 peers 中的所有用户
-            peers.forEach((peerInfo, peerId) => {
-                if (!allUsers.has(peerId)) {
-                    allUsers.set(peerId, { 
-                        name: peerInfo.name, 
-                        isMe: peerId === myPeerId 
-                    });
+                // 房主视角：先添加自己
+                const hostKey = myPeerId || 'host_self';
+                allUsers.set(hostKey, { name: username, isMe: true });
+                
+                // 添加其他用户
+                peers.forEach((peerInfo, peerId) => {
+                    if (!allUsers.has(peerId)) {
+                        allUsers.set(peerId, { name: peerInfo.name, isMe: false });
+                    }
+                });
+            } else {
+                // 客户端视角：先从 peers 获取所有用户（包括房主）
+                peers.forEach((peerInfo, peerId) => {
+                    if (!allUsers.has(peerId)) {
+                        allUsers.set(peerId, { name: peerInfo.name, isMe: peerId === myPeerId });
+                    }
+                });
+                
+                // 确保自己也添加到列表
+                if (myPeerId && !allUsers.has(myPeerId)) {
+                    allUsers.set(myPeerId, { name: username, isMe: true });
                 }
-            });
-            
-            // 如果不是房主，确保自己也添加到列表
-            if (!isHost && myPeerId && !allUsers.has(myPeerId)) {
-                allUsers.set(myPeerId, { name: username, isMe: true });
             }
             
             // 生成 HTML
