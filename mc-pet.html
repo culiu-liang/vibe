@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MC 风格桌宠 - Minecraft Pet</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+    
+    body {
+      font-family: 'Press Start 2P', cursive;
+      background: linear-gradient(180deg, #87CEEB 0%, #98D8EA 50%, #90EE90 100%);
+      min-height: 100vh;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+    
+    /* 像素化背景 */
+    .pixel-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        linear-gradient(45deg, rgba(0,0,0,0.03) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(0,0,0,0.03) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(0,0,0,0.03) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(0,0,0,0.03) 75%);
+      background-size: 20px 20px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    
+    /* 云朵装饰 */
+    .cloud {
+      position: absolute;
+      background: #fff;
+      border-radius: 10px;
+      image-rendering: pixelated;
+      shape-rendering: crispEdges;
+    }
+    
+    .cloud::before, .cloud::after {
+      content: '';
+      position: absolute;
+      background: #fff;
+      border-radius: 10px;
+    }
+    
+    .cloud-1 {
+      width: 80px;
+      height: 25px;
+      top: 80px;
+      left: 10%;
+      animation: float 20s linear infinite;
+    }
+    
+    .cloud-1::before {
+      width: 30px;
+      height: 30px;
+      top: -15px;
+      left: 15px;
+    }
+    
+    .cloud-1::after {
+      width: 25px;
+      height: 25px;
+      top: -10px;
+      left: 40px;
+    }
+    
+    .cloud-2 {
+      width: 60px;
+      height: 20px;
+      top: 120px;
+      right: 15%;
+      animation: float 25s linear infinite reverse;
+    }
+    
+    .cloud-2::before {
+      width: 25px;
+      height: 25px;
+      top: -12px;
+      left: 10px;
+    }
+    
+    @keyframes float {
+      0% { transform: translateX(-100px); }
+      100% { transform: translateX(calc(100vw + 100px)); }
+    }
+    
+    /* 草地地面 */
+    .ground {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 80px;
+      background: 
+        repeating-linear-gradient(
+          90deg,
+          #4a8c3a 0px,
+          #4a8c3a 16px,
+          #3d7a2f 16px,
+          #3d7a2f 32px
+        );
+      border-top: 8px solid #5a9c4a;
+      image-rendering: pixelated;
+      z-index: 1;
+    }
+    
+    /* 桌宠容器 */
+    .pet-container {
+      position: fixed;
+      z-index: 10;
+      cursor: grab;
+      transition: transform 0.1s;
+    }
+    
+    .pet-container:active {
+      cursor: grabbing;
+    }
+    
+    .pet-container.walking {
+      animation: walk 0.3s steps(2) infinite;
+    }
+    
+    .pet-container.jumping {
+      animation: jump 0.5s ease-out;
+    }
+    
+    @keyframes walk {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(-2deg); }
+    }
+    
+    @keyframes jump {
+      0% { transform: translateY(0); }
+      40% { transform: translateY(-80px); }
+      100% { transform: translateY(0); }
+    }
+    
+    /* MC 史蒂夫角色 - 纯 CSS 像素画 */
+    .steve {
+      position: relative;
+      width: 64px;
+      height: 128px;
+      image-rendering: pixelated;
+      shape-rendering: crispEdges;
+    }
+    
+    /* 头部 */
+    .steve-head {
+      position: absolute;
+      top: 0;
+      left: 16px;
+      width: 32px;
+      height: 32px;
+      background: #e8b080;
+      image-rendering: pixelated;
+    }
+    
+    .steve-head::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 32px;
+      height: 8px;
+      background: #5c3a1e;
+    }
+    
+    /* 头发 */
+    .steve-hair {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 32px;
+      height: 8px;
+      background: #5c3a1e;
+    }
+    
+    /* 眼睛 */
+    .steve-eyes {
+      position: absolute;
+      top: 12px;
+      left: 4px;
+      width: 24px;
+      height: 8px;
+    }
+    
+    .steve-eyes::before,
+    .steve-eyes::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: #fff;
+    }
+    
+    .steve-eyes::before {
+      left: 0;
+    }
+    
+    .steve-eyes::after {
+      right: 0;
+    }
+    
+    .steve-pupils {
+      position: absolute;
+      top: 14px;
+      left: 6px;
+      width: 20px;
+      height: 4px;
+    }
+    
+    .steve-pupils::before,
+    .steve-pupils::after {
+      content: '';
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: #4a3728;
+    }
+    
+    .steve-pupils::before {
+      left: 0;
+    }
+    
+    .steve-pupils::after {
+      right: 0;
+    }
+    
+    /* 鼻子 */
+    .steve-nose {
+      position: absolute;
+      top: 18px;
+      left: 12px;
+      width: 8px;
+      height: 6px;
+      background: #d09868;
+    }
+    
+    /* 嘴巴 */
+    .steve-mouth {
+      position: absolute;
+      top: 24px;
+      left: 10px;
+      width: 12px;
+      height: 4px;
+      background: #8b5a4a;
+    }
+    
+    /* 身体 */
+    .steve-body {
+      position: absolute;
+      top: 32px;
+      left: 12px;
+      width: 40px;
+      height: 48px;
+      background: #00aaaa;
+      image-rendering: pixelated;
+    }
+    
+    .steve-body::before {
+      content: '';
+      position: absolute;
+      top: 16px;
+      left: 8px;
+      width: 24px;
+      height: 24px;
+      background: #008888;
+    }
+    
+    /* 手臂 */
+    .steve-arm-left {
+      position: absolute;
+      top: 32px;
+      left: 0;
+      width: 12px;
+      height: 40px;
+      background: #e8b080;
+    }
+    
+    .steve-arm-left::before {
+      content: '';
+      position: absolute;
+      top: 8px;
+      width: 12px;
+      height: 24px;
+      background: #00aaaa;
+    }
+    
+    .steve-arm-right {
+      position: absolute;
+      top: 32px;
+      right: 0;
+      width: 12px;
+      height: 40px;
+      background: #e8b080;
+    }
+    
+    .steve-arm-right::before {
+      content: '';
+      position: absolute;
+      top: 8px;
+      width: 12px;
+      height: 24px;
+      background: #00aaaa;
+    }
+    
+    /* 腿 */
+    .steve-leg-left {
+      position: absolute;
+      top: 80px;
+      left: 16px;
+      width: 14px;
+      height: 48px;
+      background: #4a3780;
+    }
+    
+    .steve-leg-left::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      width: 14px;
+      height: 16px;
+      background: #3a2760;
+    }
+    
+    .steve-leg-right {
+      position: absolute;
+      top: 80px;
+      right: 16px;
+      width: 14px;
+      height: 48px;
+      background: #4a3780;
+    }
+    
+    .steve-leg-right::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      width: 14px;
+      height: 16px;
+      background: #3a2760;
+    }
+    
+    /* 对话气泡 */
+    .speech-bubble {
+      position: absolute;
+      top: -60px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      border: 4px solid #000;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 10px;
+      color: #000;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 100;
+      image-rendering: pixelated;
+    }
+    
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-top: 8px solid #000;
+    }
+    
+    .speech-bubble.show {
+      opacity: 1;
+    }
+    
+    /* 控制面板 */
+    .control-panel {
+      position: fixed;
+      bottom: 100px;
+      right: 20px;
+      background: rgba(0, 0, 0, 0.8);
+      border: 4px solid #fff;
+      border-radius: 8px;
+      padding: 16px;
+      z-index: 100;
+      image-rendering: pixelated;
+    }
+    
+    .control-panel h3 {
+      color: #fff;
+      font-size: 12px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    
+    .control-btn {
+      display: block;
+      width: 100%;
+      padding: 10px 16px;
+      margin-bottom: 8px;
+      background: #5a5a5a;
+      border: 4px solid #fff;
+      color: #fff;
+      font-family: 'Press Start 2P', cursive;
+      font-size: 10px;
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+    
+    .control-btn:hover {
+      background: #7a7a7a;
+      transform: scale(1.05);
+    }
+    
+    .control-btn:active {
+      transform: scale(0.95);
+    }
+    
+    .control-btn.active {
+      background: #4a8c3a;
+    }
+    
+    /* 爱心特效 */
+    .heart {
+      position: fixed;
+      font-size: 24px;
+      animation: heartFloat 1s ease-out forwards;
+      z-index: 1000;
+      pointer-events: none;
+    }
+    
+    @keyframes heartFloat {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-100px) scale(1.5);
+      }
+    }
+    
+    /* 标题 */
+    .title {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #fff;
+      font-size: 16px;
+      text-shadow: 4px 4px 0 #000;
+      z-index: 50;
+      text-align: center;
+    }
+    
+    .instructions {
+      position: fixed;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #fff;
+      font-size: 8px;
+      text-shadow: 2px 2px 0 #000;
+      z-index: 50;
+      text-align: center;
+      opacity: 0.8;
+    }
+    
+    /* 另一个宠物 - 苦力怕 */
+    .creeper {
+      display: none;
+      position: relative;
+      width: 64px;
+      height: 128px;
+    }
+    
+    .creeper-head {
+      position: absolute;
+      top: 0;
+      left: 8px;
+      width: 48px;
+      height: 48px;
+      background: #00aa00;
+    }
+    
+    .creeper-face {
+      position: absolute;
+      top: 12px;
+      left: 8px;
+      width: 32px;
+      height: 24px;
+    }
+    
+    .creeper-eyes {
+      position: absolute;
+      top: 0;
+      width: 32px;
+      height: 8px;
+    }
+    
+    .creeper-eyes::before,
+    .creeper-eyes::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: #000;
+    }
+    
+    .creeper-eyes::before {
+      left: 4px;
+    }
+    
+    .creeper-eyes::after {
+      right: 4px;
+    }
+    
+    .creeper-nose {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      width: 8px;
+      height: 8px;
+      background: #000;
+    }
+    
+    .creeper-mouth {
+      position: absolute;
+      top: 18px;
+      left: 8px;
+      width: 16px;
+      height: 6px;
+      background: #000;
+    }
+    
+    .creeper-mouth::before,
+    .creeper-mouth::after {
+      content: '';
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      background: #000;
+    }
+    
+    .creeper-mouth::before {
+      left: -4px;
+    }
+    
+    .creeper-mouth::after {
+      right: -4px;
+    }
+    
+    .creeper-body {
+      position: absolute;
+      top: 48px;
+      left: 8px;
+      width: 48px;
+      height: 48px;
+      background: #00aa00;
+    }
+    
+    .creeper-leg-left {
+      position: absolute;
+      top: 96px;
+      left: 12px;
+      width: 14px;
+      height: 32px;
+      background: #00aa00;
+    }
+    
+    .creeper-leg-right {
+      position: absolute;
+      top: 96px;
+      right: 12px;
+      width: 14px;
+      height: 32px;
+      background: #00aa00;
+    }
+  </style>
+</head>
+<body>
+  <div class="pixel-bg"></div>
+  
+  <!-- 云朵 -->
+  <div class="cloud cloud-1"></div>
+  <div class="cloud cloud-2"></div>
+  
+  <!-- 标题 -->
+  <div class="title">🎮 MC 桌宠 🎮</div>
+  <div class="instructions">拖动宠物 | 点击互动 | 选择不同角色</div>
+  
+  <!-- 史蒂夫宠物 -->
+  <div class="pet-container" id="stevePet" style="top: 300px; left: 400px;">
+    <div class="speech-bubble" id="steveSpeech">你好！我是史蒂夫！</div>
+    <div class="steve">
+      <div class="steve-head">
+        <div class="steve-hair"></div>
+        <div class="steve-eyes"></div>
+        <div class="steve-pupils"></div>
+        <div class="steve-nose"></div>
+        <div class="steve-mouth"></div>
+      </div>
+      <div class="steve-body"></div>
+      <div class="steve-arm-left"></div>
+      <div class="steve-arm-right"></div>
+      <div class="steve-leg-left"></div>
+      <div class="steve-leg-right"></div>
+    </div>
+  </div>
+  
+  <!-- 苦力怕宠物 -->
+  <div class="pet-container" id="creeperPet" style="display: none; top: 300px; left: 400px;">
+    <div class="speech-bubble" id="creeperSpeech">嘶嘶...</div>
+    <div class="creeper">
+      <div class="creeper-head">
+        <div class="creeper-face">
+          <div class="creeper-eyes"></div>
+          <div class="creeper-nose"></div>
+          <div class="creeper-mouth"></div>
+        </div>
+      </div>
+      <div class="creeper-body"></div>
+      <div class="creeper-leg-left"></div>
+      <div class="creeper-leg-right"></div>
+    </div>
+  </div>
+  
+  <!-- 地面 -->
+  <div class="ground"></div>
+  
+  <!-- 控制面板 -->
+  <div class="control-panel">
+    <h3>控制面板</h3>
+    <button class="control-btn" onclick="switchPet()">切换角色</button>
+    <button class="control-btn" onclick="makeJump()">跳跃</button>
+    <button class="control-btn" onclick="toggleWalk()">自动行走</button>
+    <button class="control-btn" onclick="showLove()">爱心</button>
+    <button class="control-btn" onclick="resetPosition()">重置位置</button>
+  </div>
+  
+  <script>
+    let currentPet = 'steve';
+    let isWalking = false;
+    let walkInterval = null;
+    let petElement = document.getElementById('stevePet');
+    let speechElement = document.getElementById('steveSpeech');
+    
+    const phrases = {
+      steve: ['你好！', '今天天气真好！', '一起去挖矿吧！', '嘿！', '需要帮忙吗？', 'Crafting!'],
+      creeper: ['嘶嘶...', '💥', '靠近点...', 'boom!', '...']
+    };
+    
+    // 拖拽功能
+    let isDragging = false;
+    let startX, startY, startLeft, startTop;
+    
+    petElement.addEventListener('mousedown', startDrag);
+    petElement.addEventListener('touchstart', startDrag, { passive: false });
+    
+    function startDrag(e) {
+      if (e.target.closest('.control-panel')) return;
+      
+      isDragging = true;
+      const clientX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
+      const clientY = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
+      
+      startX = clientX;
+      startY = clientY;
+      startLeft = petElement.offsetLeft;
+      startTop = petElement.offsetTop;
+      
+      petElement.style.transition = 'none';
+      
+      document.addEventListener('mousemove', drag);
+      document.addEventListener('touchmove', drag, { passive: false });
+      document.addEventListener('mouseup', endDrag);
+      document.addEventListener('touchend', endDrag);
+    }
+    
+    function drag(e) {
+      if (!isDragging) return;
+      
+      e.preventDefault();
+      const clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+      const clientY = e.type === 'touchmove' ? e.touches[0].clientY : e.clientY;
+      
+      const deltaX = clientX - startX;
+      const deltaY = clientY - startY;
+      
+      petElement.style.left = `${startLeft + deltaX}px`;
+      petElement.style.top = `${startTop + deltaY}px`;
+    }
+    
+    function endDrag() {
+      isDragging = false;
+      petElement.style.transition = 'transform 0.1s';
+      
+      document.removeEventListener('mousemove', drag);
+      document.removeEventListener('touchmove', drag);
+      document.removeEventListener('mouseup', endDrag);
+      document.removeEventListener('touchend', endDrag);
+      
+      showRandomPhrase();
+    }
+    
+    // 点击互动
+    petElement.addEventListener('click', () => {
+      if (!isDragging) {
+        makeJump();
+        showLove();
+        showRandomPhrase();
+      }
+    });
+    
+    function showRandomPhrase() {
+      const petPhrases = phrases[currentPet];
+      const phrase = petPhrases[Math.floor(Math.random() * petPhrases.length)];
+      speechElement.textContent = phrase;
+      speechElement.classList.add('show');
+      
+      setTimeout(() => {
+        speechElement.classList.remove('show');
+      }, 2000);
+    }
+    
+    function switchPet() {
+      const stevePet = document.getElementById('stevePet');
+      const creeperPet = document.getElementById('creeperPet');
+      const steveSpeech = document.getElementById('steveSpeech');
+      const creeperSpeech = document.getElementById('creeperSpeech');
+      
+      if (currentPet === 'steve') {
+        stevePet.style.display = 'none';
+        creeperPet.style.display = 'block';
+        petElement = creeperPet;
+        speechElement = creeperSpeech;
+        currentPet = 'creeper';
+        
+        // 重新绑定事件
+        stevePet.removeEventListener('mousedown', startDrag);
+        stevePet.removeEventListener('touchstart', startDrag);
+        stevePet.removeEventListener('click', handleClick);
+        creeperPet.addEventListener('mousedown', startDrag);
+        creeperPet.addEventListener('touchstart', startDrag, { passive: false });
+        creeperPet.addEventListener('click', handleClick);
+      } else {
+        creeperPet.style.display = 'none';
+        stevePet.style.display = 'block';
+        petElement = stevePet;
+        speechElement = steveSpeech;
+        currentPet = 'steve';
+        
+        // 重新绑定事件
+        creeperPet.removeEventListener('mousedown', startDrag);
+        creeperPet.removeEventListener('touchstart', startDrag);
+        creeperPet.removeEventListener('click', handleClick);
+        stevePet.addEventListener('mousedown', startDrag);
+        stevePet.addEventListener('touchstart', startDrag, { passive: false });
+        stevePet.addEventListener('click', handleClick);
+      }
+      
+      stopWalking();
+    }
+    
+    function handleClick(e) {
+      if (!isDragging) {
+        makeJump();
+        showLove();
+        showRandomPhrase();
+      }
+    }
+    
+    function makeJump() {
+      petElement.classList.add('jumping');
+      setTimeout(() => {
+        petElement.classList.remove('jumping');
+      }, 500);
+    }
+    
+    function toggleWalk() {
+      const btn = event.target;
+      if (isWalking) {
+        stopWalking();
+        btn.classList.remove('active');
+        btn.textContent = '自动行走';
+      } else {
+        startWalking();
+        btn.classList.add('active');
+        btn.textContent = '停止行走';
+      }
+    }
+    
+    function startWalking() {
+      isWalking = true;
+      petElement.classList.add('walking');
+      
+      walkInterval = setInterval(() => {
+        const currentLeft = petElement.offsetLeft;
+        const maxWidth = window.innerWidth - 100;
+        let newLeft = currentLeft + (Math.random() > 0.5 ? 30 : -30);
+        
+        // 边界检测
+        if (newLeft < 0) newLeft = 0;
+        if (newLeft > maxWidth) newLeft = maxWidth;
+        
+        petElement.style.left = `${newLeft}px`;
+        
+        // 随机说话
+        if (Math.random() > 0.7) {
+          showRandomPhrase();
+        }
+      }, 1000);
+    }
+    
+    function stopWalking() {
+      isWalking = false;
+      petElement.classList.remove('walking');
+      if (walkInterval) {
+        clearInterval(walkInterval);
+        walkInterval = null;
+      }
+    }
+    
+    function showLove() {
+      const hearts = ['❤️', '💖', '💕', '💗'];
+      const rect = petElement.getBoundingClientRect();
+      
+      for (let i = 0; i < 3; i++) {
+        setTimeout(() => {
+          const heart = document.createElement('div');
+          heart.className = 'heart';
+          heart.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+          heart.style.left = `${rect.left + Math.random() * rect.width}px`;
+          heart.style.top = `${rect.top}px`;
+          document.body.appendChild(heart);
+          
+          setTimeout(() => {
+            heart.remove();
+          }, 1000);
+        }, i * 200);
+      }
+    }
+    
+    function resetPosition() {
+      petElement.style.left = '400px';
+      petElement.style.top = '300px';
+      stopWalking();
+      document.querySelector('.control-btn.active')?.classList.remove('active');
+      document.querySelector('.control-btn:nth-child(4)').textContent = '自动行走';
+    }
+    
+    // 键盘控制
+    document.addEventListener('keydown', (e) => {
+      switch(e.key) {
+        case ' ':
+        case 'ArrowUp':
+          makeJump();
+          break;
+        case 'ArrowLeft':
+          petElement.style.left = `${petElement.offsetLeft - 20}px`;
+          break;
+        case 'ArrowRight':
+          petElement.style.left = `${petElement.offsetLeft + 20}px`;
+          break;
+        case 'c':
+        case 'C':
+          switchPet();
+          break;
+        case 'l':
+        case 'L':
+          showLove();
+          break;
+      }
+    });
+    
+    // 初始化提示
+    setTimeout(() => {
+      showRandomPhrase();
+    }, 1000);
+  </script>
+</body>
+</html>
