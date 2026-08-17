@@ -313,7 +313,7 @@
             <div id="joinRoomScreen" class="screen">
                 <div class="form-group">
                     <label for="roomCodeInput">房间号</label>
-                    <input type="text" id="roomCodeInput" placeholder="输入6位房间号" maxlength="6" style="text-transform: uppercase; letter-spacing: 3px;">
+                    <input type="text" id="roomCodeInput" placeholder="输入 6 位房间号" maxlength="6" style="text-transform: uppercase; letter-spacing: 3px;">
                 </div>
                 <button class="btn" onclick="joinRoom()">加入房间</button>
                 <button class="btn btn-secondary" onclick="backToMenu()">返回</button>
@@ -339,15 +339,15 @@
     </div>
 
     <script>
-        // PeerJS 配置（使用免费的 PeerJS 云服务器作为信令）
+        // 全局变量
         let peer = null;
         let connections = [];
         let username = '';
         let roomCode = '';
         let myPeerId = '';
         let isHost = false;
-        let peers = new Map(); // 存储已连接的 peers
-        let dataChannels = []; // 存储数据通道
+        let peers = new Map(); // 存储已连接的用户信息 {peerId: {name, conn}}
+        let broadcastChannel = null;
 
         // 生成唯一的 Peer ID
         function generatePeerId() {
@@ -376,48 +376,78 @@
             showScreen('menuScreen');
         }
 
-        // 初始化 PeerJS
-        function initPeer(peerId) {
-            return new Promise((resolve, reject) => {
+        // 关闭所有连接
+        function closeAllConnections() {
+            if (broadcastChannel) {
+                broadcastChannel.close();
+                broadcastChannel = null;
+            }
+            connections.forEach(conn => {
                 try {
-                    peer = new Peer(peerId, {
-                        debug: 2
-                    });
+                    conn.close();
+                } catch (e) {}
+            });
+            connections = [];
+            peers.clear();
+            if (peer) {
+                try {
+                    peer.destroy();
+                } catch (e) {}
+                peer = null;
+            }
+        }
 
-                    peer.on('open', (id) => {
-                        console.log('My peer ID is: ' + id);
-                        myPeerId = id;
-                        if (isHost) {
-                            startListening();
-                        }
-                        resolve(id);
-                    });
+        // 初始化 PeerJS（房主）
+        function initHostPeer(peerId) {
+            return new Promise((resolve, reject) => {
+                peer = new Peer(peerId, {
+                    debug: 2
+                });
 
-                    peer.on('connection', (conn) => {
-                        handleIncomingConnection(conn);
-                    });
+                peer.on('open', (id) => {
+                    console.log('Host peer ID:', id);
+                    myPeerId = id;
+                    setupBroadcastChannel();
+                    resolve(id);
+                });
 
-                    peer.on('error', (err) => {
-                        console.error('PeerJS error:', err);
-                        if (err.type === 'unavailable-id') {
-                            alert('房间号已被占用，请重新创建房间');
-                            backToMenu();
-                        } else if (err.type === 'peer-unavailable') {
-                            alert('房主不在线或房间号错误');
-                            backToMenu();
-                        } else {
-                            alert('连接错误：' + err.type);
-                        }
-                        reject(err);
-                    });
+                peer.on('connection', (conn) => {
+                    handleIncomingConnection(conn);
+                });
 
-                    peer.on('disconnected', () => {
-                        console.log('Disconnected from PeerJS server');
-                    });
-                } catch (error) {
-                    console.error('Failed to initialize PeerJS:', error);
-                    reject(error);
-                }
+                peer.on('error', (err) => {
+                    console.error('PeerJS error:', err);
+                    if (err.type === 'unavailable-id') {
+                        alert('房间号已被占用，请重新创建房间');
+                        backToMenu();
+                    } else if (err.type === 'peer-unavailable') {
+                        alert('房主不在线或房间号错误');
+                        backToMenu();
+                    } else {
+                        alert('连接错误：' + err.type);
+                    }
+                    reject(err);
+                });
+            });
+        }
+
+        // 初始化 PeerJS（客户端）
+        function initClientPeer() {
+            return new Promise((resolve, reject) => {
+                peer = new Peer({
+                    debug: 2
+                });
+
+                peer.on('open', (id) => {
+                    console.log('Client peer ID:', id);
+                    myPeerId = id;
+                    resolve(id);
+                });
+
+                peer.on('error', (err) => {
+                    console.error('PeerJS error:', err);
+                    reject(err);
+                });
             });
         }
 
@@ -438,9 +468,11 @@
 
             showScreen('createRoomScreen');
 
-            // 初始化 PeerJS
-            await initPeer(myPeerId);
-        }
+            try {
+                await initHostPeer(myPeerId);
+            } catch (error) {
+                console.error('Failed to initialize host peer:', error);
+            }
         }
 
         // 显示加入房间界面
@@ -459,309 +491,233 @@
         async function joinRoom() {
             const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
             if (code.length !== 6) {
-                document.getElementById('joinError').textContent = '请输入6位房间号';
+                document.getElementById('joinError').textContent = '请输入 6 位房间号';
                 return;
             }
 
             roomCode = code;
             
             try {
-                await connectToHost();
+                await initClientPeer();
+                connectToHost(`host_${roomCode}`);
             } catch (error) {
                 document.getElementById('joinError').textContent = '无法连接到房间，请检查房间号是否正确';
-                return;
+                console.error('Join error:', error);
             }
-        }
-
-        // 开始监听（房主）
-        function startListening() {
-            // 使用 localStorage 作为简单的信令机制（适用于同一浏览器标签页测试）
-            // 对于跨设备，我们需要使用 WebRTC 与公共信令服务器
-            
-            // 将房间信息注册到 sessionStorage（用于多标签页通信）
-            const roomKey = `p2p_room_${roomCode}`;
-            const roomData = {
-                host: myPeerId,
-                hostName: username,
-                createdAt: Date.now(),
-                peers: []
-            };
-            
-            // 使用 BroadcastChannel API 进行同域名下的标签页通信
-            setupBroadcastChannel();
-            
-            // 同时尝试使用公共 STUN 服务器建立连接
-            setupWebRTCHost();
-        }
-
-        // 广播频道设置
-        let broadcastChannel;
-        function setupBroadcastChannel() {
-            broadcastChannel = new BroadcastChannel(`p2p_chat_${roomCode}`);
-            
-            broadcastChannel.onmessage = (event) => {
-                const data = event.data;
-                
-                if (data.type === 'join_request') {
-                    // 有人请求加入
-                    handleJoinRequest(data.peerId, data.name);
-                } else if (data.type === 'offer') {
-                    handleOffer(data.peerId, data.offer);
-                } else if (data.type === 'answer') {
-                    handleAnswer(data.peerId, data.answer);
-                } else if (data.type === 'ice_candidate') {
-                    handleIceCandidate(data.peerId, data.candidate);
-                } else if (data.type === 'chat_message') {
-                    addMessage(data.name, data.message, false);
-                } else if (data.type === 'user_joined') {
-                    addSystemMessage(`${data.name} 加入了聊天室`);
-                    addPeer(data.peerId, data.name);
-                } else if (data.type === 'user_left') {
-                    addSystemMessage(`${data.name} 离开了聊天室`);
-                    removePeer(data.peerId);
-                }
-            };
-            
-            // 广播自己加入了
-            broadcastChannel.postMessage({
-                type: 'host_ready',
-                peerId: myPeerId,
-                name: username
-            });
-        }
-
-        // WebRTC 设置（房主）
-        let rtcConfig = {
-            iceServers: [
-                { urls: 'stun:stun.l.google.com:19302' },
-                { urls: 'stun:stun1.l.google.com:19302' }
-            ]
-        };
-
-        function setupWebRTCHost() {
-            // 房主等待连接
-            window.addEventListener('storage', (event) => {
-                if (event.key === `p2p_join_${roomCode}`) {
-                    const joinData = JSON.parse(event.newValue);
-                    if (joinData && joinData.type === 'join_request') {
-                        handleJoinRequest(joinData.peerId, joinData.name);
-                    }
-                }
-            });
-        }
-
-        // 处理加入请求
-        async function handleJoinRequest(peerId, name) {
-            if (peers.has(peerId)) return;
-            
-            const peerConnection = new RTCPeerConnection(rtcConfig);
-            
-            peerConnection.onicecandidate = (event) => {
-                if (event.candidate) {
-                    broadcastChannel.postMessage({
-                        type: 'ice_candidate',
-                        peerId: peerId,
-                        candidate: event.candidate
-                    });
-                }
-            };
-
-            peerConnection.ondatachannel = (event) => {
-                setupDataChannel(event.channel, name);
-            };
-
-            peers.set(peerId, { connection: peerConnection, name: name });
-            
-            const offer = await peerConnection.createOffer();
-            await peerConnection.setLocalDescription(offer);
-            
-            broadcastChannel.postMessage({
-                type: 'offer',
-                peerId: peerId,
-                offer: peerConnection.localDescription
-            });
-            
-            updatePeersList();
         }
 
         // 连接到房主
-        async function connectToHost() {
-            const roomKey = `p2p_room_${roomCode}`;
-            
-            // 通过 BroadcastChannel 尝试连接
-            const joinChannel = new BroadcastChannel(`p2p_chat_${roomCode}`);
-            
-            // 发送加入请求
-            joinChannel.postMessage({
-                type: 'join_request',
-                peerId: myPeerId,
-                name: username
+        function connectToHost(hostPeerId) {
+            const conn = peer.connect(hostPeerId, {
+                metadata: { name: username, type: 'client' }
             });
-            
-            // 也通过 localStorage 发送（用于跨标签页）
-            localStorage.setItem(`p2p_join_${roomCode}`, JSON.stringify({
-                type: 'join_request',
-                peerId: myPeerId,
-                name: username,
-                timestamp: Date.now()
-            }));
-            
-            return new Promise((resolve, reject) => {
-                const timeout = setTimeout(() => {
-                    joinChannel.close();
-                    reject(new Error('Connection timeout'));
-                }, 10000);
-                
-                joinChannel.onmessage = async (event) => {
-                    const data = event.data;
-                    
-                    if (data.type === 'offer') {
-                        clearTimeout(timeout);
-                        await handleOfferAsJoiner(data.offer, joinChannel);
-                        resolve();
-                    }
-                };
-                
-                // 检查是否立即收到响应
-                setTimeout(() => {
-                    // 给一点时间接收响应
-                }, 100);
-            });
-        }
 
-        async function handleOfferAsJoiner(offer, channel) {
-            const peerConnection = new RTCPeerConnection(rtcConfig);
-            
-            peerConnection.onicecandidate = (event) => {
-                if (event.candidate) {
-                    channel.postMessage({
-                        type: 'ice_candidate',
-                        candidate: event.candidate
-                    });
+            conn.on('open', () => {
+                console.log('Connected to host');
+                connections.push(conn);
+                
+                // 发送加入请求
+                conn.send({
+                    type: 'join_request',
+                    name: username,
+                    peerId: myPeerId
+                });
+            });
+
+            conn.on('data', (data) => {
+                handleData(data, conn);
+            });
+
+            conn.on('close', () => {
+                console.log('Connection closed');
+                const index = connections.indexOf(conn);
+                if (index > -1) {
+                    connections.splice(index, 1);
                 }
-            };
-
-            await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
-            const answer = await peerConnection.createAnswer();
-            await peerConnection.setLocalDescription(answer);
-            
-            channel.postMessage({
-                type: 'answer',
-                answer: peerConnection.localDescription
             });
 
-            const dataChannel = peerConnection.createDataChannel('chat');
-            setupDataChannel(dataChannel, 'Host');
-            
-            dataChannels.push({ channel: dataChannel, peerConnection: peerConnection });
-            
-            showScreen('chatScreen');
-            addSystemMessage('你已加入聊天室');
-            updateChatPeersList();
-        }
-
-        // 处理 Offer（房主）
-        async function handleOffer(peerId, offer) {
-            const peer = peers.get(peerId);
-            if (!peer) return;
-            
-            await peer.connection.setRemoteDescription(new RTCSessionDescription(offer));
-            const answer = await peer.connection.createAnswer();
-            await peer.connection.setLocalDescription(answer);
-            
-            broadcastChannel.postMessage({
-                type: 'answer',
-                peerId: peerId,
-                answer: peer.connection.localDescription
+            conn.on('error', (err) => {
+                console.error('Connection error:', err);
+                document.getElementById('joinError').textContent = '连接失败，请检查房间号';
             });
         }
 
-        // 处理 Answer（加入者）
-        async function handleAnswer(peerId, answer) {
-            const peer = peers.get(peerId);
-            if (!peer) return;
+        // 处理传入的连接（房主）
+        function handleIncomingConnection(conn) {
+            console.log('Incoming connection');
             
-            await peer.connection.setRemoteDescription(new RTCSessionDescription(answer));
+            conn.on('open', () => {
+                connections.push(conn);
+                updatePeersList();
+                
+                // 如果有人连接，启用进入聊天按钮
+                const enterBtn = document.getElementById('enterChatBtn');
+                if (enterBtn) {
+                    enterBtn.disabled = false;
+                }
+            });
+
+            conn.on('data', (data) => {
+                handleData(data, conn);
+            });
+
+            conn.on('close', () => {
+                console.log('Connection closed');
+                const index = connections.indexOf(conn);
+                if (index > -1) {
+                    connections.splice(index, 1);
+                }
+                updatePeersList();
+            });
         }
 
-        // 处理 ICE candidate
-        async function handleIceCandidate(peerId, candidate) {
-            const peer = peers.get(peerId);
-            if (!peer || !candidate) return;
+        // 处理数据
+        function handleData(data, conn) {
+            console.log('Received data:', data);
             
-            try {
-                await peer.connection.addIceCandidate(new RTCIceCandidate(candidate));
-            } catch (e) {
-                console.error('Error adding ICE candidate:', e);
+            if (isHost) {
+                // 房主处理收到的数据
+                if (data.type === 'join_request') {
+                    // 新用户加入
+                    const peerInfo = {
+                        name: data.name,
+                        peerId: data.peerId,
+                        conn: conn
+                    };
+                    peers.set(data.peerId, peerInfo);
+                    
+                    // 广播用户加入
+                    broadcastToAll({
+                        type: 'user_joined',
+                        name: data.name,
+                        peerId: data.peerId
+                    }, conn);
+                    
+                    // 发送当前用户列表给新用户
+                    const peerList = Array.from(peers.values()).map(p => ({
+                        name: p.name,
+                        peerId: p.peerId
+                    }));
+                    conn.send({
+                        type: 'peer_list',
+                        peers: peerList
+                    });
+                    
+                    updatePeersList();
+                } else if (data.type === 'chat_message') {
+                    // 转发聊天消息给所有人
+                    broadcastToAll(data, conn);
+                    addMessage(data.name, data.message, false);
+                }
+            } else {
+                // 客户端处理收到的数据
+                if (data.type === 'peer_list') {
+                    // 收到用户列表
+                    data.peers.forEach(p => {
+                        peers.set(p.peerId, { name: p.name, peerId: p.peerId });
+                    });
+                    peers.set(myPeerId, { name: username, peerId: myPeerId });
+                    updatePeersList();
+                } else if (data.type === 'user_joined') {
+                    addSystemMessage(`${data.name} 加入了聊天室`);
+                    peers.set(data.peerId, { name: data.name, peerId: data.peerId });
+                    updatePeersList();
+                } else if (data.type === 'user_left') {
+                    addSystemMessage(`${data.name} 离开了聊天室`);
+                    peers.delete(data.peerId);
+                    updatePeersList();
+                } else if (data.type === 'chat_message') {
+                    addMessage(data.name, data.message, false);
+                }
             }
         }
 
-        // 设置数据通道
-        function setupDataChannel(channel, peerName) {
-            channel.onopen = () => {
-                console.log('Data channel opened with', peerName);
-            };
+        // 广播消息给所有连接（房主）
+        function broadcastToAll(data, excludeConn = null) {
+            connections.forEach(conn => {
+                if (conn !== excludeConn && conn.open) {
+                    try {
+                        conn.send(data);
+                    } catch (e) {
+                        console.error('Failed to send:', e);
+                    }
+                }
+            });
+        }
+
+        // 设置广播频道（用于同浏览器多标签页）
+        function setupBroadcastChannel() {
+            const channelName = `p2p_chat_${roomCode}`;
+            broadcastChannel = new BroadcastChannel(channelName);
             
-            channel.onmessage = (event) => {
-                const data = JSON.parse(event.data);
-                if (data.type === 'chat') {
+            broadcastChannel.onmessage = (event) => {
+                const data = event.data;
+                console.log('Broadcast received:', data);
+                
+                if (data.type === 'chat_message') {
                     addMessage(data.name, data.message, false);
+                } else if (data.type === 'user_joined') {
+                    addSystemMessage(`${data.name} 加入了聊天室`);
+                } else if (data.type === 'user_left') {
+                    addSystemMessage(`${data.name} 离开了聊天室`);
                 }
             };
-            
-            dataChannels.push({ channel: channel });
         }
 
         // 更新在线用户列表
         function updatePeersList() {
-            const count = peers.size + 1;
-            document.getElementById('peerCount').textContent = count;
+            const listContainer = document.getElementById('peersListContent');
+            const chatListContainer = document.getElementById('chatPeersListContent');
+            const peerCount = document.getElementById('peerCount');
+            const chatPeerCount = document.getElementById('chatPeerCount');
             
-            const list = document.getElementById('peersListContent');
-            list.innerHTML = `<span class="peer-item"><span class="status-indicator status-online"></span>${username} (我)</span>`;
+            let count = 1; // 房主自己
+            let html = '<span class="peer-item"><span class="status-indicator status-online"></span>' + username + ' (我)</span>';
             
-            peers.forEach((peer, id) => {
-                list.innerHTML += `<span class="peer-item"><span class="status-indicator status-online"></span>${peer.name}</span>`;
+            if (isHost) {
+                peers.forEach((peerInfo, peerId) => {
+                    count++;
+                    html += `<span class="peer-item"><span class="status-indicator status-online"></span>${peerInfo.name}</span>`;
+                });
+            } else {
+                peers.forEach((peerInfo, peerId) => {
+                    if (peerId !== myPeerId) {
+                        count++;
+                        const isMe = peerId === myPeerId ? ' (我)' : '';
+                        html += `<span class="peer-item"><span class="status-indicator status-online"></span>${peerInfo.name}${isMe}</span>`;
+                    }
+                });
+            }
+            
+            if (listContainer) listContainer.innerHTML = html;
+            if (chatListContainer) chatListContainer.innerHTML = html;
+            if (peerCount) peerCount.textContent = count;
+            if (chatPeerCount) chatPeerCount.textContent = count;
+        }
+
+        // 复制房间号
+        function copyRoomCode() {
+            const code = document.getElementById('roomCode').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                alert('房间号已复制到剪贴板！');
+            }).catch(() => {
+                alert('复制失败，请手动复制');
             });
-            
-            if (peers.size > 0) {
-                document.getElementById('enterChatBtn').disabled = false;
-            }
-        }
-
-        function updateChatPeersList() {
-            const count = dataChannels.length + 1;
-            document.getElementById('chatPeerCount').textContent = count;
-            
-            const list = document.getElementById('chatPeersListContent');
-            list.innerHTML = `<span class="peer-item"><span class="status-indicator status-online"></span>${username} (我)</span>`;
-        }
-
-        function addPeer(peerId, name) {
-            if (!peers.has(peerId)) {
-                peers.set(peerId, { name: name });
-                updatePeersList();
-            }
-        }
-
-        function removePeer(peerId) {
-            if (peers.has(peerId)) {
-                peers.delete(peerId);
-                updatePeersList();
-            }
         }
 
         // 进入聊天
         function enterChat() {
-            // 通知所有已连接的 peers 进入聊天
-            broadcastChannel.postMessage({
-                type: 'chat_start',
-                host: myPeerId
-            });
+            if (isHost && connections.length === 0) {
+                alert('等待其他人加入后再进入聊天');
+                return;
+            }
+            
+            // 添加自己的信息
+            peers.set(myPeerId || 'me', { name: username, peerId: myPeerId });
+            updatePeersList();
             
             showScreen('chatScreen');
-            addSystemMessage('聊天已开始');
-            updateChatPeersList();
+            addSystemMessage('欢迎进入聊天室！');
         }
 
         // 发送消息
@@ -771,44 +727,54 @@
             
             if (!message) return;
             
-            // 添加到自己的消息列表
+            // 添加到本地显示
             addMessage(username, message, true);
             
-            // 广播给所有 peers
-            const msgData = JSON.stringify({
-                type: 'chat',
-                name: username,
-                message: message,
-                timestamp: Date.now()
-            });
-            
-            // 通过 BroadcastChannel 发送
-            broadcastChannel.postMessage({
+            // 发送消息
+            const data = {
                 type: 'chat_message',
                 name: username,
-                message: message
-            });
+                message: message,
+                time: new Date().toLocaleTimeString()
+            };
             
-            // 通过 WebRTC 数据通道发送
-            dataChannels.forEach(({ channel }) => {
-                if (channel.readyState === 'open') {
-                    channel.send(msgData);
+            if (isHost) {
+                // 房主广播消息
+                broadcastToAll(data);
+                // 也通过广播频道发送（用于同浏览器测试）
+                if (broadcastChannel) {
+                    broadcastChannel.postMessage(data);
                 }
-            });
+            } else {
+                // 客户端发送给房主
+                if (connections.length > 0 && connections[0].open) {
+                    connections[0].send(data);
+                }
+            }
             
             input.value = '';
         }
 
-        // 添加消息到聊天界面
+        // 处理按键
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // 添加消息到聊天窗口
         function addMessage(name, message, isMine) {
             const messagesDiv = document.getElementById('chatMessages');
-            const time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            if (!messagesDiv) return;
             
             const msgDiv = document.createElement('div');
             msgDiv.className = `message ${isMine ? 'mine' : 'others'}`;
+            
+            const time = new Date().toLocaleTimeString();
+            
             msgDiv.innerHTML = `
                 <div class="message-sender">${name}</div>
-                <div>${escapeHtml(message)}</div>
+                <div class="message-content">${escapeHtml(message)}</div>
                 <div class="message-time">${time}</div>
             `;
             
@@ -819,14 +785,11 @@
         // 添加系统消息
         function addSystemMessage(message) {
             const messagesDiv = document.getElementById('chatMessages');
-            const time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            if (!messagesDiv) return;
             
             const msgDiv = document.createElement('div');
             msgDiv.className = 'message system';
-            msgDiv.innerHTML = `
-                <div>${message}</div>
-                <div class="message-time">${time}</div>
-            `;
+            msgDiv.textContent = message;
             
             messagesDiv.appendChild(msgDiv);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
@@ -839,74 +802,26 @@
             return div.innerHTML;
         }
 
-        // 处理回车键
-        function handleKeyPress(event) {
-            if (event.key === 'Enter') {
-                sendMessage();
-            }
-        }
-
-        // 复制房间号
-        function copyRoomCode() {
-            const code = document.getElementById('roomCode').textContent;
-            navigator.clipboard.writeText(code).then(() => {
-                alert('房间号已复制到剪贴板！');
-            }).catch(() => {
-                // Fallback for older browsers
-                const input = document.createElement('input');
-                input.value = code;
-                document.body.appendChild(input);
-                input.select();
-                document.execCommand('copy');
-                document.body.removeChild(input);
-                alert('房间号已复制到剪贴板！');
-            });
-        }
-
-        // 离开聊天
+        // 离开聊天室
         function leaveChat() {
-            if (broadcastChannel) {
-                broadcastChannel.postMessage({
+            // 通知其他人我离开了
+            if (!isHost && connections.length > 0 && connections[0].open) {
+                connections[0].send({
                     type: 'user_left',
-                    peerId: myPeerId,
-                    name: username
+                    name: username,
+                    peerId: myPeerId
                 });
-                broadcastChannel.close();
             }
             
             closeAllConnections();
-            backToMenu();
-        }
-
-        // 关闭所有连接
-        function closeAllConnections() {
-            dataChannels.forEach(({ channel, peerConnection }) => {
-                if (channel) channel.close();
-                if (peerConnection) peerConnection.close();
-            });
-            dataChannels = [];
-            peers.clear();
-        }
-
-        // 定期检查是否有新 peers
-        function checkForPeers() {
-            setInterval(() => {
-                // 这个函数可以用于轮询检查
-            }, 3000);
-        }
-
-        // 页面卸载时清理
-        window.addEventListener('beforeunload', () => {
-            if (broadcastChannel) {
-                broadcastChannel.postMessage({
-                    type: 'user_left',
-                    peerId: myPeerId,
-                    name: username
-                });
-                broadcastChannel.close();
+            showScreen('menuScreen');
+            
+            // 清空聊天消息
+            const messagesDiv = document.getElementById('chatMessages');
+            if (messagesDiv) {
+                messagesDiv.innerHTML = '';
             }
-            closeAllConnections();
-        });
+        }
     </script>
 </body>
 </html>
