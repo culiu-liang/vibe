@@ -618,10 +618,12 @@
                         peers: peerList
                     });
                     
-                    // 发送欢迎消息给新用户
+                    // 发送欢迎消息给新用户（包含房主信息）
                     conn.send({
                         type: 'welcome',
-                        message: '连接成功，等待房主进入聊天室'
+                        message: '连接成功，等待房主进入聊天室',
+                        hostPeerId: myPeerId,
+                        hostName: username
                     });
                     
                     updatePeersList();
